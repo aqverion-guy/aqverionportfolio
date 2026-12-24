@@ -1,79 +1,45 @@
-import { useEffect, useState } from 'react';
-import { AboutSection } from './components/AboutSection';
-import { ContactFooter } from './components/ContactFooter';
-import { ExperienceSection } from './components/ExperienceSection';
-import { Header } from './components/Header';
-import { Hero } from './components/Hero';
+import { useState } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { About } from './components/about/About';
+import { Contact } from './components/contact/Contact';
+import { WebCursor } from './components/effects/WebCursor';
+import { Hero } from './components/hero/Hero';
+import { Footer } from './components/layout/Footer';
+import { Navbar } from './components/layout/Navbar';
 import { ProjectModal, ResumeModal } from './components/Modals';
-import { ProjectsSection } from './components/ProjectsSection';
-import { SkillsSection } from './components/SkillsSection';
-import type { ProjectItem, ThemeMode } from './data/portfolio';
-
-const STORAGE_KEY = 'akash-portfolio-theme';
-
-function readInitialTheme(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'dark' || saved === 'light' || saved === 'bw') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-  return 'dark';
-}
+import { ProjectSection } from './components/projects/ProjectSection';
+import { TechStack } from './components/skills/TechStack';
+import type { ProjectItem } from './data/projects';
 
 export default function App() {
-  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.setAttribute('data-theme', theme);
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage access errors
-    }
-  }, [theme]);
-
   return (
-    <div
-      className="min-h-screen transition-colors duration-200"
-      style={{
-        backgroundColor: 'var(--bg-canvas)',
-        color: 'var(--text-primary)',
-      }}
-    >
-      <Header onOpenResume={() => setResumeOpen(true)} />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#07090f] text-[#f5f7ff] relative">
+        <WebCursor />
+        <Navbar onOpenResume={() => setResumeOpen(true)} />
 
-      <main>
-        <Hero
-          theme={theme}
-          onThemeChange={setTheme}
-          onOpenResume={() => setResumeOpen(true)}
+        <main>
+          <Hero onOpenResume={() => setResumeOpen(true)} />
+          <ProjectSection onSelectProject={setSelectedProject} />
+          <About />
+          <TechStack />
+          <Contact />
+        </main>
+
+        <Footer />
+
+        <ProjectModal
+          project={selectedProject}
+          onClose={() => setSelectedProject(null)}
         />
-        <AboutSection />
-        <ProjectsSection onSelectProject={setSelectedProject} />
-        <ExperienceSection />
-        <SkillsSection />
-        <ContactFooter />
-      </main>
-
-      <ProjectModal
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
-      <ResumeModal
-        open={resumeOpen}
-        onClose={() => setResumeOpen(false)}
-      />
-    </div>
+        <ResumeModal
+          open={resumeOpen}
+          onClose={() => setResumeOpen(false)}
+        />
+      </div>
+    </MotionConfig>
   );
 }

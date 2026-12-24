@@ -1,82 +1,36 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root,
-[data-theme="dark"] {
-  --bg-canvas: #090c11;
-  --bg-surface: #111620;
-  --bg-surface-elevated: #171e2b;
-  --bg-subtle: #141a25;
-  --border-hairline: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --text-primary: #f1f4f9;
-  --text-secondary: #b4bece;
-  --text-muted: #7c899e;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(59, 130, 246, 0.12);
-  --track-bg: rgba(255, 255, 255, 0.08);
-  --header-bg: rgba(9, 12, 17, 0.94);
-  --focus-ring: #60a5fa;
-}
-
-[data-theme="light"] {
-  --bg-canvas: #f5f6f8;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #ffffff;
-  --bg-subtle: #eceef2;
-  --border-hairline: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.2);
-  --text-primary: #0f172a;
-  --text-secondary: #3e4c5e;
-  --text-muted: #64748b;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(29, 78, 216, 0.09);
-  --track-bg: rgba(15, 23, 42, 0.09);
-  --header-bg: rgba(245, 246, 248, 0.95);
-  --focus-ring: #2563eb;
-}
-
-[data-theme="bw"] {
-  --bg-canvas: #f7f7f7;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #ffffff;
-  --bg-subtle: #ebebeb;
-  --border-hairline: rgba(0, 0, 0, 0.14);
-  --border-strong: rgba(0, 0, 0, 0.34);
-  --text-primary: #09090b;
-  --text-secondary: #2e2e32;
-  --text-muted: #5f5f66;
-  --accent: #09090b;
-  --accent-hover: #27272a;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(9, 9, 11, 0.08);
-  --track-bg: rgba(0, 0, 0, 0.12);
-  --header-bg: rgba(247, 247, 247, 0.96);
-  --focus-ring: #09090b;
+:root {
+  --bg-void: #07090f;
+  --bg-surface: #10131d;
+  --bg-surface-elevated: #151a28;
+  --crimson: #e62429;
+  --crimson-soft: rgba(230, 36, 41, 0.14);
+  --electric: #1e6bff;
+  --electric-soft: rgba(30, 107, 255, 0.14);
+  --neon-white: #f5f7ff;
+  --text-secondary: #c5cbe0;
+  --text-muted: #9299aa;
+  --border-subtle: rgba(245, 247, 255, 0.08);
+  --border-strong: rgba(245, 247, 255, 0.18);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: var(--bg-void);
+    color: var(--neon-white);
     font-family: "DM Sans", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    background-color: var(--bg-void);
+    color: var(--neon-white);
     min-height: 100vh;
     overflow-x: clip;
-  }
-
-  [data-theme="dark"] body {
     letter-spacing: 0.008em;
   }
 
@@ -84,27 +38,67 @@
   h2,
   h3,
   h4 {
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-family: "Outfit", system-ui, -apple-system, sans-serif;
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 2px solid var(--electric);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgba(230, 36, 41, 0.38);
+    color: #ffffff;
   }
 }
 
 .font-display {
-  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  font-family: "Outfit", system-ui, -apple-system, sans-serif;
 }
 
-.font-editorial {
-  font-family: "Fraunces", Georgia, serif;
-}
-
-.font-mono-data {
+.font-mono-tech {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle comic-book halftone screen texture */
+.bg-halftone {
+  background-image: radial-gradient(rgba(245, 247, 255, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Faint architectural grid overlay */
+.bg-city-grid {
+  background-image:
+    linear-gradient(to right, rgba(245, 247, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 247, 255, 0.025) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Spider-Verse chromatic subtle shadow accent on primary display titles */
+.spider-title-edge {
+  text-shadow:
+    -1.5px 0 rgba(230, 36, 41, 0.42),
+    1.5px 0 rgba(30, 107, 255, 0.42);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07090f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e2436;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #e62429;
 }
 
 @media (prefers-reduced-motion: reduce) {
