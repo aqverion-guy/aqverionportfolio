@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { About } from './components/about/About';
-import { Contact } from './components/contact/Contact';
+import { SoundController } from './components/effects/SoundController';
 import { WebCursor } from './components/effects/WebCursor';
 import { Hero } from './components/hero/Hero';
 import { Footer } from './components/layout/Footer';
 import { Navbar } from './components/layout/Navbar';
 import { ProjectModal, ResumeModal } from './components/Modals';
 import { ProjectSection } from './components/projects/ProjectSection';
+import { MathToRealLifeSection } from './components/showcase/MathToRealLifeSection';
+import { RedPenAgentSection } from './components/showcase/RedPenAgentSection';
+import { TechVisualizationsSection } from './components/showcase/TechVisualizationsSection';
 import { TechStack } from './components/skills/TechStack';
 import type { ProjectItem } from './data/projects';
-import { SpideyVoiceProvider } from './hooks/useSpideyVoice';
 
 export default function App() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
@@ -18,20 +19,21 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <SpideyVoiceProvider>
-        <div className="min-h-screen bg-[#07090f] text-[#f5f7ff] relative">
-          <WebCursor />
-          <Navbar onOpenResume={() => setResumeOpen(true)} />
+      <div className="min-h-screen bg-background text-foreground relative">
+        <WebCursor />
+        <SoundController />
+        <Navbar onOpenResume={() => setResumeOpen(true)} />
 
         <main>
           <Hero onOpenResume={() => setResumeOpen(true)} />
+          <RedPenAgentSection />
           <ProjectSection onSelectProject={setSelectedProject} />
-          <About />
+          <MathToRealLifeSection />
+          <TechVisualizationsSection />
           <TechStack />
-          <Contact />
         </main>
 
-        <Footer />
+        <Footer onOpenResume={() => setResumeOpen(true)} />
 
         <ProjectModal
           project={selectedProject}
@@ -41,8 +43,7 @@ export default function App() {
           open={resumeOpen}
           onClose={() => setResumeOpen(false)}
         />
-        </div>
-      </SpideyVoiceProvider>
+      </div>
     </MotionConfig>
   );
 }

@@ -29,11 +29,11 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-xs dark:bg-black/80"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#10131d] p-6 sm:p-8 max-h-[88vh] overflow-y-auto text-[#f5f7ff]"
+        className="w-full max-w-2xl rounded-2xl border border-black/12 bg-white p-6 sm:p-8 max-h-[88vh] overflow-y-auto text-[#0c1220] shadow-2xl dark:border-white/15 dark:bg-[#10131d] dark:text-[#f5f7ff]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 mb-5">
@@ -45,44 +45,44 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               {project.title}
             </h3>
             {project.subtitle && (
-              <p className="font-mono-tech text-xs text-[#9299aa] mt-1">{project.subtitle}</p>
+              <p className="font-mono-tech text-xs text-[#58657a] dark:text-[#9299aa] mt-1">{project.subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close project details"
-            className="w-9 h-9 rounded-lg border border-white/15 inline-flex items-center justify-center text-[#c5cbe0] hover:text-white cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-black/15 inline-flex items-center justify-center text-[#334155] hover:text-[#0c1220] dark:border-white/15 dark:text-[#c5cbe0] dark:hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-sm sm:text-base leading-relaxed text-[#c5cbe0] mb-6">
+        <p className="text-sm sm:text-base leading-relaxed text-[#334155] dark:text-[#c5cbe0] mb-6">
           {project.details}
         </p>
 
-        <div className="border-t border-b border-white/[0.08] py-5 mb-6">
-          <h4 className="font-mono-tech text-xs tracking-[0.14em] text-[#9299aa] mb-2">
+        <div className="border-t border-b border-black/[0.08] dark:border-white/[0.08] py-5 mb-6">
+          <h4 className="font-mono-tech text-xs tracking-[0.14em] text-[#58657a] dark:text-[#9299aa] mb-2">
             SYSTEM ARCHITECTURE
           </h4>
-          <p className="text-sm leading-relaxed text-[#c5cbe0]">
+          <p className="text-sm leading-relaxed text-[#334155] dark:text-[#c5cbe0]">
             {project.architectureNote}
           </p>
         </div>
 
         <div className="space-y-4 mb-7">
           <div>
-            <span className="block font-mono-tech text-[11px] text-[#9299aa] mb-1">
+            <span className="block font-mono-tech text-[11px] text-[#58657a] dark:text-[#9299aa] mb-1">
               HIGHLIGHTS
             </span>
-            <p className="text-sm text-[#f5f7ff]">{project.highlights.join(' · ')}</p>
+            <p className="text-sm text-[#0c1220] dark:text-[#f5f7ff]">{project.highlights.join(' · ')}</p>
           </div>
           <div>
-            <span className="block font-mono-tech text-[11px] text-[#9299aa] mb-1">
+            <span className="block font-mono-tech text-[11px] text-[#58657a] dark:text-[#9299aa] mb-1">
               TECHNOLOGIES
             </span>
-            <p className="font-mono-tech text-xs text-[#c5cbe0]">
+            <p className="font-mono-tech text-xs text-[#334155] dark:text-[#c5cbe0]">
               {project.technologies.join(' / ')}
             </p>
           </div>
@@ -126,19 +126,19 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="resume-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-xs dark:bg-black/80"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl rounded-2xl border border-white/15 bg-[#10131d] p-6 sm:p-8 max-h-[88vh] overflow-y-auto text-[#f5f7ff]"
+        className="w-full max-w-3xl rounded-2xl border border-black/12 bg-white p-6 sm:p-8 max-h-[88vh] overflow-y-auto text-[#0c1220] shadow-2xl dark:border-white/15 dark:bg-[#10131d] dark:text-[#f5f7ff]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4 pb-5 mb-6 border-b border-white/[0.08]">
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-5 mb-6 border-b border-black/[0.08] dark:border-white/[0.08]">
           <div>
             <h3 id="resume-modal-title" className="font-display text-2xl font-bold">
               {PROFILE.fullName}
             </h3>
-            <p className="text-sm text-[#9299aa] mt-1">
+            <p className="text-sm text-[#58657a] dark:text-[#9299aa] mt-1">
               {PROFILE.eyebrow} · {PROFILE.location} · {PROFILE.email}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-white/15 text-[#f5f7ff] hover:border-[#1e6bff] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-black/15 text-[#0c1220] hover:border-[#1e6bff] dark:border-white/15 dark:text-[#f5f7ff] dark:hover:border-[#1e6bff] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               Print
@@ -163,7 +163,7 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Close resume preview"
-              className="w-9 h-9 rounded-lg border border-white/15 inline-flex items-center justify-center text-[#c5cbe0] hover:text-white cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-black/15 inline-flex items-center justify-center text-[#334155] hover:text-[#0c1220] dark:border-white/15 dark:text-[#c5cbe0] dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -179,13 +179,13 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
               {TIMELINE.map((item) => (
                 <div key={item.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-semibold text-[#f5f7ff]">
+                    <span className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">
                       {item.organization} — {item.role}
                     </span>
-                    <span className="font-mono-tech text-xs text-[#9299aa]">{item.date}</span>
+                    <span className="font-mono-tech text-xs text-[#58657a] dark:text-[#9299aa]">{item.date}</span>
                   </div>
-                  <p className="text-xs text-[#9299aa] mb-1.5">{item.location}</p>
-                  <ul className="list-disc list-inside space-y-1 text-[#c5cbe0]">
+                  <p className="text-xs text-[#58657a] dark:text-[#9299aa] mb-1.5">{item.location}</p>
+                  <ul className="list-disc list-inside space-y-1 text-[#334155] dark:text-[#c5cbe0]">
                     {item.highlights.map((h) => (
                       <li key={h}>{h}</li>
                     ))}
@@ -195,28 +195,28 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
             </div>
           </div>
 
-          <div className="pt-5 border-t border-white/[0.08]">
+          <div className="pt-5 border-t border-black/[0.08] dark:border-white/[0.08]">
             <h4 className="font-mono-tech text-xs tracking-[0.14em] text-[#e62429] mb-3">
               PROJECTS
             </h4>
             <div className="grid sm:grid-cols-2 gap-4">
               {PROJECTS.map((p) => (
                 <div key={p.id}>
-                  <p className="font-semibold text-[#f5f7ff]">{p.title}</p>
-                  <p className="text-xs text-[#9299aa] mt-0.5">{p.description}</p>
+                  <p className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">{p.title}</p>
+                  <p className="text-xs text-[#58657a] dark:text-[#9299aa] mt-0.5">{p.description}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="pt-5 border-t border-white/[0.08]">
+          <div className="pt-5 border-t border-black/[0.08] dark:border-white/[0.08]">
             <h4 className="font-mono-tech text-xs tracking-[0.14em] text-[#1e6bff] mb-3">
               TECHNOLOGY STACK
             </h4>
-            <div className="space-y-2 text-[#c5cbe0]">
+            <div className="space-y-2 text-[#334155] dark:text-[#c5cbe0]">
               {TECH_GROUPS.map((g) => (
                 <p key={g.id}>
-                  <span className="font-semibold text-[#f5f7ff]">{g.title}:</span>{' '}
+                  <span className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">{g.title}:</span>{' '}
                   {g.items.map((i) => i.name).join(', ')}
                 </p>
               ))}

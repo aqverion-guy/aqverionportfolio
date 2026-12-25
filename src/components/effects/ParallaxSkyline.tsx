@@ -38,7 +38,7 @@ export function ParallaxSkyline({ variant = 'hero' }: ParallaxSkylineProps) {
           <path
             key={r}
             d={`M0 ${r} Q ${r * 0.48} ${r * 0.48} ${r} 0`}
-            stroke="#f5f7ff"
+            stroke="var(--web-stroke)"
             strokeWidth="1"
           />
         ))}
@@ -51,7 +51,7 @@ export function ParallaxSkyline({ variant = 'hero' }: ParallaxSkylineProps) {
               y1="0"
               x2={Math.cos(rad) * 420}
               y2={Math.sin(rad) * 420}
-              stroke="#f5f7ff"
+              stroke="var(--web-stroke)"
               strokeWidth="0.9"
             />
           );
@@ -67,7 +67,7 @@ export function ParallaxSkyline({ variant = 'hero' }: ParallaxSkylineProps) {
       >
         <path
           d="M0 280V170h58v-42h44v42h38V90h56v80h34V128h64v42h46V64h26V40h8v24h36v106h48v-58h68v58h42V82h72v88h36V120h54v50h46V48h34V24h6v24h32v122h48v-68h62v68h38V96h78v74h44v-54h60v54h54V76h64v94h48v-40h66v150H0z"
-          fill="#0c111e"
+          fill="var(--skyline-far)"
         />
       </svg>
 
@@ -80,7 +80,7 @@ export function ParallaxSkyline({ variant = 'hero' }: ParallaxSkylineProps) {
       >
         <path
           d="M0 240V145h74v95h38V98h82v142h46v-76h68v76h52V78h48v162h64v-104h88v104h38V92h64v148h58v-86h72v86h46V68h58v172h54v-94h76v94h48V110h86v130h64v-80h84v80h58V122h82v118H0z"
-          fill="#090d16"
+          fill="var(--skyline-mid)"
         />
       </svg>
 
@@ -93,7 +93,7 @@ export function ParallaxSkyline({ variant = 'hero' }: ParallaxSkylineProps) {
       >
         <path
           d="M0 160V92h110v68h70V62h130v98h90V108h140v52h110V84h150v76h85V96h125v64h95V72h150v88h185V160H0z"
-          fill="#07090f"
+          fill="var(--skyline-near)"
         />
       </svg>
     </div>

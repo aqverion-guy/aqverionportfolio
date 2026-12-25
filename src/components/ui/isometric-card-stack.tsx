@@ -226,14 +226,14 @@ function IsometricCardFace({
       const isCrimson = (card.accent ?? "crimson") === "crimson";
       const accentColor = isCrimson ? "#e62429" : "#1e6bff";
       const glowBg = isCrimson
-        ? "from-[#e62429]/22 via-transparent to-[#07090f]/75"
-        : "from-[#1e6bff]/24 via-transparent to-[#07090f]/75";
+        ? "from-[#e62429]/12 via-transparent to-transparent dark:from-[#e62429]/22 dark:to-[#07090f]/75"
+        : "from-[#1e6bff]/14 via-transparent to-transparent dark:from-[#1e6bff]/24 dark:to-[#07090f]/75";
 
       return (
         <div
-          className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border bg-[#10131d]/95 p-4 shadow-2xl shadow-black/70 backdrop-blur-md transition-colors duration-200"
+          className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border bg-white/95 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-md transition-colors duration-200 dark:bg-[#10131d]/95 dark:shadow-2xl dark:shadow-black/70"
           style={{
-            borderColor: isFocused ? accentColor : "rgba(245, 247, 255, 0.16)",
+            borderColor: isFocused ? accentColor : "var(--border-strong)",
           }}
         >
           {/* Directional Spider-Verse sheen */}
@@ -253,8 +253,8 @@ function IsometricCardFace({
             className="pointer-events-none absolute -top-1 -right-1 h-20 w-20 opacity-20"
           >
             <path d="M120 34 Q 76 38 62 0" stroke={accentColor} strokeWidth="1" />
-            <path d="M120 68 Q 58 64 32 0" stroke="#f5f7ff" strokeWidth="0.9" />
-            <line x1="120" y1="0" x2="36" y2="84" stroke="#f5f7ff" strokeWidth="0.8" />
+            <path d="M120 68 Q 58 64 32 0" stroke="var(--web-stroke)" strokeWidth="0.9" />
+            <line x1="120" y1="0" x2="36" y2="84" stroke="var(--web-stroke)" strokeWidth="0.8" />
           </svg>
 
           {/* Top index + category */}
@@ -265,22 +265,22 @@ function IsometricCardFace({
             >
               {card.indexLabel ?? "00"}
             </span>
-            <span className="truncate text-[#9299aa]">{card.category.split("/")[0].trim()}</span>
+            <span className="truncate text-[#58657a] dark:text-[#9299aa]">{card.category.split("/")[0].trim()}</span>
           </div>
 
           {/* Primary title */}
           <div className="relative z-10 my-auto py-2">
-            <h3 className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#f5f7ff]">
+            <h3 className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#0c1220] dark:text-[#f5f7ff]">
               {card.title}
             </h3>
-            <p className="mt-2 line-clamp-3 text-[10px] leading-relaxed text-[#c5cbe0]/85">
+            <p className="mt-2 line-clamp-3 text-[10px] leading-relaxed text-[#334155] dark:text-[#c5cbe0]/85">
               {card.subtitle}
             </p>
           </div>
 
           {/* Bottom hairline stack strip */}
-          <div className="relative z-10 border-t border-white/[0.1] pt-2">
-            <p className="truncate font-mono-tech text-[9px] text-[#9299aa]">
+          <div className="relative z-10 border-t border-black/[0.08] pt-2 dark:border-white/[0.1]">
+            <p className="truncate font-mono-tech text-[9px] text-[#58657a] dark:text-[#9299aa]">
               {card.stackLine ?? card.category}
             </p>
           </div>
@@ -333,27 +333,27 @@ function IsometricCardFace({
 
     case "window":
       return (
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-white/15 bg-[#10131d]/90 shadow-xl shadow-black/55 ring-1 ring-inset ring-white/10 backdrop-blur-md">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-black/12 bg-white/95 shadow-xl shadow-slate-900/10 ring-1 ring-inset ring-black/[0.04] backdrop-blur-md dark:border-white/15 dark:bg-[#10131d]/90 dark:shadow-black/55 dark:ring-white/10">
           <div
             aria-hidden="true"
-            className="flex h-7 items-center justify-between border-b border-white/10 bg-white/[0.04] px-3"
+            className="flex h-7 items-center justify-between border-b border-black/[0.08] bg-slate-100/80 px-3 dark:border-white/10 dark:bg-white/[0.04]"
           >
-            <span className="font-mono-tech text-[8px] text-[#9299aa]">API</span>
+            <span className="font-mono-tech text-[8px] text-[#58657a] dark:text-[#9299aa]">API</span>
             <span className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#e62429]/75" />
               <span className="h-1.5 w-1.5 rounded-full bg-[#1e6bff]/75" />
-              <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
+              <span className="h-1.5 w-1.5 rounded-full bg-black/20 dark:bg-white/30" />
             </span>
           </div>
           <div className="relative flex flex-1 flex-col items-center justify-center px-4 text-center">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 top-3 bottom-3 rounded-lg border border-white/10"
+              className="pointer-events-none absolute inset-x-3 top-3 bottom-3 rounded-lg border border-black/[0.08] dark:border-white/10"
             />
-            <span className="relative z-10 font-display text-sm font-bold tracking-tight text-[#f5f7ff]">
+            <span className="relative z-10 font-display text-sm font-bold tracking-tight text-[#0c1220] dark:text-[#f5f7ff]">
               {card.title}
             </span>
-            <span className="relative z-10 mt-1.5 font-mono-tech text-[9px] text-[#9299aa]">
+            <span className="relative z-10 mt-1.5 font-mono-tech text-[9px] text-[#58657a] dark:text-[#9299aa]">
               {card.stackLine ?? card.category}
             </span>
           </div>
@@ -402,13 +402,13 @@ function IsometricCardFace({
       const ctaText = card.ctaLabel ?? card.title;
       const href = card.ctaHref ?? TWENTY_FIRST_REFERRAL_URL;
       return (
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#e62429]/40 bg-[#10131d]/95 shadow-xl shadow-black/65 ring-1 ring-inset ring-white/15 backdrop-blur-md">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#e62429]/40 bg-white/95 shadow-xl shadow-slate-900/12 ring-1 ring-inset ring-black/[0.04] backdrop-blur-md dark:bg-[#10131d]/95 dark:shadow-black/65 dark:ring-white/15">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#e62429]/12 via-transparent to-[#07090f]/75"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#e62429]/10 via-transparent to-transparent dark:from-[#e62429]/12 dark:to-[#07090f]/75"
           />
           <div className="relative flex flex-1 flex-col items-center justify-center gap-3 px-4 pt-2 text-center">
-            <span className="font-display text-xs font-semibold text-[#c5cbe0]">
+            <span className="font-display text-xs font-semibold text-[#334155] dark:text-[#c5cbe0]">
               {card.title}
             </span>
             <a
@@ -429,8 +429,8 @@ function IsometricCardFace({
             </a>
           </div>
 
-          <div className="relative z-10 border-t border-white/10 bg-black/35 px-3.5 py-2 text-right text-[9px] leading-snug text-[#9299aa]">
-            <div className="font-medium text-[#f5f7ff]">
+          <div className="relative z-10 border-t border-black/[0.08] bg-slate-100/80 px-3.5 py-2 text-right text-[9px] leading-snug text-[#58657a] dark:border-white/10 dark:bg-black/35 dark:text-[#9299aa]">
+            <div className="font-medium text-[#0c1220] dark:text-[#f5f7ff]">
               {card.captionLines?.[0] ?? "Source Code"}
             </div>
             <div>{card.captionLines?.[1] ?? "GitHub Profile"}</div>
@@ -624,7 +624,7 @@ export function IsometricCardStack({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         className={cn(
-          "relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0b0e17] text-[#f5f7ff] shadow-2xl shadow-black/50 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e6bff]",
+          "relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.09] bg-[#eaeff7] text-[#0c1220] shadow-xl shadow-slate-900/8 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e6bff] dark:border-white/[0.1] dark:bg-[#0b0e17] dark:text-[#f5f7ff] dark:shadow-2xl dark:shadow-black/50",
           "min-h-[430px] sm:min-h-[520px] lg:min-h-[560px]",
           className
         )}
@@ -632,12 +632,12 @@ export function IsometricCardStack({
         {/* Spider City ambient stage lighting */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#10131d]/70 via-[#07090f]/40 to-[#07090f]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/70 via-[#eef2f8]/40 to-[#e3eaf4] dark:from-[#10131d]/70 dark:via-[#07090f]/40 dark:to-[#07090f]"
         />
         <motion.div
           aria-hidden="true"
           style={enableParallax ? { x: glowOffsetX, y: glowOffsetY } : undefined}
-          className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-3/4 max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-[#e62429]/15 via-[#10131d]/30 to-[#1e6bff]/18 blur-3xl"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-3/4 max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-[#e62429]/12 via-transparent to-[#1e6bff]/14 blur-3xl dark:from-[#e62429]/15 dark:via-[#10131d]/30 dark:to-[#1e6bff]/18"
         />
 
         {/* Interactive 3D card stack stage */}
@@ -748,7 +748,7 @@ export function IsometricCardStack({
         </div>
 
         {/* Bottom metadata bar & compact navigation controls */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] bg-[#07090f]/80 px-5 py-4 sm:px-7">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.08] bg-white/85 px-5 py-4 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#07090f]/80 sm:px-7">
           {/* Left navigation controls */}
           <div className="flex min-w-[140px] items-center gap-1.5">
             {showControls && (
@@ -757,12 +757,12 @@ export function IsometricCardStack({
                   type="button"
                   onClick={() => stepCard(-1)}
                   aria-label="Previous project layer"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#10131d] text-[#c5cbe0] transition-colors hover:border-[#e62429] hover:text-[#f5f7ff] cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-[#e62429] hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-[#e62429] dark:hover:text-[#f5f7ff] cursor-pointer"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 <div
-                  className="hidden items-center gap-1 rounded-lg border border-white/10 bg-[#10131d] px-2.5 py-2 sm:flex"
+                  className="hidden items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-[#10131d] sm:flex"
                   role="tablist"
                   aria-label="Project layer selector"
                 >
@@ -783,7 +783,7 @@ export function IsometricCardStack({
                           "h-1.5 rounded-full transition-[width,background-color] duration-200 cursor-pointer",
                           selected
                             ? "w-4 bg-[#e62429]"
-                            : "w-1.5 bg-white/25 hover:bg-white/60"
+                            : "w-1.5 bg-black/20 hover:bg-black/45 dark:bg-white/25 dark:hover:bg-white/60"
                         )}
                       />
                     );
@@ -793,7 +793,7 @@ export function IsometricCardStack({
                   type="button"
                   onClick={() => stepCard(1)}
                   aria-label="Next project layer"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#10131d] text-[#c5cbe0] transition-colors hover:border-[#1e6bff] hover:text-[#f5f7ff] cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-[#1e6bff] hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-[#1e6bff] dark:hover:text-[#f5f7ff] cursor-pointer"
                 >
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -802,7 +802,7 @@ export function IsometricCardStack({
                   aria-pressed={isCyclePlaying}
                   aria-label={isCyclePlaying ? "Pause auto-cycle" : "Start auto-cycle"}
                   onClick={() => setIsCyclePlaying((prev) => !prev)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#10131d] text-[#c5cbe0] transition-colors hover:border-white/35 hover:text-[#f5f7ff] cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-black/35 hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-white/35 dark:hover:text-[#f5f7ff] cursor-pointer"
                 >
                   {isCyclePlaying ? (
                     <Pause className="h-3 w-3" aria-hidden="true" />
@@ -819,7 +819,7 @@ export function IsometricCardStack({
                       setHoveredIndex(null);
                       setLockedIndex(null);
                     }}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#10131d] text-[#c5cbe0] transition-colors hover:border-white/35 hover:text-[#f5f7ff] cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-black/35 hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-white/35 dark:hover:text-[#f5f7ff] cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -840,14 +840,14 @@ export function IsometricCardStack({
                   transition={{ duration: 0.16 }}
                   className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs"
                 >
-                  <span className="font-mono-tech text-[#9299aa]">
+                  <span className="font-mono-tech text-[#58657a] dark:text-[#9299aa]">
                     {activeCard.category}
                   </span>
-                  <span className="text-white/25" aria-hidden="true">·</span>
-                  <span className="font-semibold text-[#f5f7ff]">
+                  <span className="text-black/25 dark:text-white/25" aria-hidden="true">·</span>
+                  <span className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">
                     {displayActiveTitle}
                   </span>
-                  <span className="font-mono-tech text-[11px] text-[#9299aa]">
+                  <span className="font-mono-tech text-[11px] text-[#58657a] dark:text-[#9299aa]">
                     {(activeIndex ?? 0) + 1}/{cardCount}
                   </span>
                   {onInspectCard && activeCard.kind === "project" && (
@@ -871,7 +871,7 @@ export function IsometricCardStack({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.16 }}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9299aa] transition-colors hover:text-[#f5f7ff]"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#58657a] transition-colors hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff]"
                 >
                   <span>{pillLabel}</span>
                 </motion.a>
@@ -884,7 +884,7 @@ export function IsometricCardStack({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.16 }}
-                  className="inline-flex items-center text-xs font-medium text-[#9299aa] transition-colors hover:text-[#f5f7ff] cursor-pointer"
+                  className="inline-flex items-center text-xs font-medium text-[#58657a] transition-colors hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff] cursor-pointer"
                 >
                   {pillLabel}
                 </motion.button>
@@ -898,7 +898,7 @@ export function IsometricCardStack({
               href={exploreHref}
               target={/^https?:\/\//i.test(exploreHref) ? "_blank" : undefined}
               rel={/^https?:\/\//i.test(exploreHref) ? "noopener noreferrer" : undefined}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#c5cbe0] transition-colors hover:text-[#f5f7ff] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#334155] transition-colors hover:text-[#0c1220] dark:text-[#c5cbe0] dark:hover:text-[#f5f7ff] whitespace-nowrap shrink-0"
             >
               <span>{exploreLabel}</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

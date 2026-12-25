@@ -1,18 +1,88 @@
-import { ArrowUp } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { PROFILE, triggerResumeDownload } from '../../data/experience';
+import { SpiderWebTearFooter } from '../ui/spider-web-tear-footer';
 
-export function Footer() {
+interface FooterProps {
+  onOpenResume?: () => void;
+}
+
+const subscribeTheme = (cb: () => void) => {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+  return () => mo.disconnect();
+};
+
+const getIsDark = () => document.documentElement.classList.contains('dark');
+
+export function Footer({ onOpenResume }: FooterProps) {
+  const isDark = useSyncExternalStore(subscribeTheme, getIsDark, () => true);
+
   return (
-    <footer className="border-t border-white/[0.08] bg-[#07090f] py-8">
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[#9299aa]">
-        <p className="text-[#c5cbe0]">Designed &amp; Engineered by Akash Singh.</p>
-        <a
-          href="#top"
-          className="inline-flex items-center gap-1.5 font-medium text-[#9299aa] hover:text-[#f5f7ff] transition-colors whitespace-nowrap shrink-0"
-        >
-          Back to top
-          <ArrowUp className="w-3.5 h-3.5" />
-        </a>
-      </div>
-    </footer>
+    <SpiderWebTearFooter
+      id="contact"
+      brand="AKASH."
+      name={PROFILE.fullName}
+      logoHref="#top"
+      email={PROFILE.email}
+      sheet={isDark ? '#11182c' : '#1e6bff'}
+      sheetInk="#f5f7ff"
+      paper={isDark ? '#07090f' : '#f4f6fb'}
+      paperInk={isDark ? '#f5f7ff' : '#0c1220'}
+      flapColor={isDark ? '#dce4f5' : '#ffffff'}
+      accent="#e62429"
+      newsletter={{
+        label: 'drop your email for AI & ML builds',
+        placeholder: 'your@email',
+      }}
+      status={{ label: 'open for AI & ML roles', href: '#contact' }}
+      mark="AS / 2026"
+      timeZone="Asia/Kolkata"
+      timeLabel="MUM"
+      socials={[
+        { icon: 'github', label: 'GitHub', href: PROFILE.githubUrl },
+        { icon: 'linkedin', label: 'LinkedIn', href: PROFILE.linkedinUrl },
+        { icon: 'mail', label: 'Email', href: `mailto:${PROFILE.email}` },
+      ]}
+      columns={[
+        {
+          title: 'index',
+          links: [
+            { label: 'Projects', href: '#projects' },
+            { label: 'Math → Code', href: '#theory' },
+            { label: 'Tech Visuals', href: '#visualizations' },
+            { label: 'Tech Stack', href: '#stack' },
+          ],
+          cta: { label: 'work.', href: '#projects' },
+        },
+        {
+          title: 'elsewhere',
+          links: [
+            { label: 'GitHub', href: PROFILE.githubUrl },
+            { label: 'LinkedIn', href: PROFILE.linkedinUrl },
+            {
+              label: 'Resume',
+              onClick: onOpenResume ?? triggerResumeDownload,
+            },
+          ],
+          cta: { label: 'talk.', href: `mailto:${PROFILE.email}` },
+        },
+      ]}
+      sideLinks={[
+        {
+          icon: 'doc',
+          label: 'resume',
+          onClick: onOpenResume ?? triggerResumeDownload,
+        },
+        { icon: 'github', label: 'github', href: PROFILE.githubUrl },
+      ]}
+      chat={{ label: 'say hi', href: `mailto:${PROFILE.email}` }}
+      copyright="© 2026 Akash Singh"
+      credit="designed & engineered in mumbai"
+      handle={{ label: `@${PROFILE.githubHandle}`, href: PROFILE.githubUrl }}
+    />
   );
 }
+

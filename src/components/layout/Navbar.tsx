@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { PROFILE } from '../../data/experience';
+import { ThemeRevealToggle } from '../ui/theme-reveal-toggle';
 
 interface NavbarProps {
   onOpenResume: () => void;
@@ -8,7 +9,7 @@ interface NavbarProps {
 
 const NAV_ITEMS = [
   { id: 'projects', label: 'Projects', href: '#projects' },
-  { id: 'about', label: 'About', href: '#about' },
+  { id: 'visualizations', label: 'Visuals', href: '#visualizations' },
   { id: 'stack', label: 'Stack', href: '#stack' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
@@ -39,12 +40,12 @@ export function Navbar({ onOpenResume }: NavbarProps) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#07090f]/95">
+    <header className="sticky top-0 z-40 border-b border-black/[0.08] bg-[#f4f6fb]/92 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#07090f]/95">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#top"
-          className="font-display text-xl font-extrabold tracking-tight text-[#f5f7ff] whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
+          className="font-display text-xl font-extrabold tracking-tight text-[#0c1220] dark:text-[#f5f7ff] whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
         >
           {PROFILE.brand}
         </a>
@@ -59,7 +60,9 @@ export function Navbar({ onOpenResume }: NavbarProps) {
                 href={item.href}
                 onClick={() => setActiveId(item.id)}
                 className={`group relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-200 ${
-                  isActive ? 'text-[#f5f7ff]' : 'text-[#9299aa] hover:text-[#f5f7ff]'
+                  isActive
+                    ? 'text-[#0c1220] dark:text-[#f5f7ff]'
+                    : 'text-[#58657a] hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff]'
                 }`}
               >
                 {item.label}
@@ -81,15 +84,17 @@ export function Navbar({ onOpenResume }: NavbarProps) {
                     strokeWidth="1.6"
                     strokeLinecap="round"
                   />
-                  <circle cx="40" cy="5" r="1.5" fill={isActive ? '#e62429' : '#f5f7ff'} />
+                  <circle cx="40" cy="5" r="1.5" fill={isActive ? '#e62429' : '#1e6bff'} />
                 </svg>
               </a>
             );
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Theme reveal toggle + primary Resume action */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <ThemeRevealToggle />
+
           <button
             type="button"
             onClick={onOpenResume}
@@ -103,7 +108,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/15 text-[#f5f7ff] cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-black/15 text-[#0c1220] dark:border-white/15 dark:text-[#f5f7ff] cursor-pointer"
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -114,7 +119,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-white/[0.08] bg-[#10131d] px-5 py-4 flex flex-col gap-2"
+          className="md:hidden border-t border-black/[0.08] bg-white px-5 py-4 flex flex-col gap-2 dark:border-white/[0.08] dark:bg-[#10131d]"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeId === item.id;
@@ -126,8 +131,8 @@ export function Navbar({ onOpenResume }: NavbarProps) {
                   setActiveId(item.id);
                   setMobileOpen(false);
                 }}
-                className={`py-2.5 text-sm font-medium border-b border-white/[0.06] last:border-b-0 ${
-                  isActive ? 'text-[#e62429]' : 'text-[#c5cbe0]'
+                className={`py-2.5 text-sm font-medium border-b border-black/[0.06] dark:border-white/[0.06] last:border-b-0 ${
+                  isActive ? 'text-[#e62429]' : 'text-[#334155] dark:text-[#c5cbe0]'
                 }`}
               >
                 {item.label}

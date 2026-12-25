@@ -2,22 +2,56 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: #07090f;
-  --color-foreground: #f5f7ff;
-  --color-card: #10131d;
-  --color-card-foreground: #f5f7ff;
-  --color-muted: #161b29;
-  --color-muted-foreground: #9299aa;
-  --color-border: rgba(245, 247, 255, 0.1);
-  --color-ring: #1e6bff;
+  --color-background: var(--bg-void);
+  --color-foreground: var(--neon-white);
+  --color-card: var(--bg-surface);
+  --color-card-foreground: var(--neon-white);
+  --color-muted: var(--bg-surface-elevated);
+  --color-muted-foreground: var(--text-muted);
+  --color-border: var(--border-subtle);
+  --color-ring: var(--electric);
   --color-crimson: #e62429;
   --color-electric: #1e6bff;
 }
 
 :root {
+  color-scheme: light;
+  --bg-void: #f4f6fb;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #edf1f8;
+  --bg-panel-alt: #f8fafe;
+  --crimson: #e62429;
+  --crimson-soft: rgba(230, 36, 41, 0.1);
+  --electric: #1e6bff;
+  --electric-soft: rgba(30, 107, 255, 0.1);
+  --neon-white: #0c1220;
+  --text-secondary: #334155;
+  --text-muted: #58657a;
+  --border-subtle: rgba(12, 18, 32, 0.1);
+  --border-strong: rgba(12, 18, 32, 0.18);
+  --halftone-dot: rgba(12, 18, 32, 0.06);
+  --grid-line: rgba(12, 18, 32, 0.045);
+  --bp-glow-red: rgba(230, 36, 41, 0.09);
+  --bp-glow-blue: rgba(30, 107, 255, 0.11);
+  --bp-major: rgba(30, 107, 255, 0.16);
+  --bp-minor: rgba(12, 18, 32, 0.048);
+  --title-edge-red: rgba(230, 36, 41, 0.24);
+  --title-edge-blue: rgba(30, 107, 255, 0.24);
+  --scrollbar-track: #eef1f7;
+  --scrollbar-thumb: #c1cad9;
+  --skyline-far: #dce3f0;
+  --skyline-mid: #cdd6e8;
+  --skyline-near: #f4f6fb;
+  --web-stroke: #0c1220;
+  --cable-shadow: rgb(15 23 42 / 0.14);
+}
+
+.dark {
+  color-scheme: dark;
   --bg-void: #07090f;
   --bg-surface: #10131d;
   --bg-surface-elevated: #151a28;
+  --bg-panel-alt: #0c101b;
   --crimson: #e62429;
   --crimson-soft: rgba(230, 36, 41, 0.14);
   --electric: #1e6bff;
@@ -27,6 +61,36 @@
   --text-muted: #9299aa;
   --border-subtle: rgba(245, 247, 255, 0.08);
   --border-strong: rgba(245, 247, 255, 0.18);
+  --halftone-dot: rgba(245, 247, 255, 0.055);
+  --grid-line: rgba(245, 247, 255, 0.025);
+  --bp-glow-red: rgba(230, 36, 41, 0.14);
+  --bp-glow-blue: rgba(30, 107, 255, 0.15);
+  --bp-major: rgba(30, 107, 255, 0.14);
+  --bp-minor: rgba(245, 247, 255, 0.045);
+  --title-edge-red: rgba(230, 36, 41, 0.42);
+  --title-edge-blue: rgba(30, 107, 255, 0.42);
+  --scrollbar-track: #07090f;
+  --scrollbar-thumb: #1e2436;
+  --skyline-far: #0c111e;
+  --skyline-mid: #090d16;
+  --skyline-near: #07090f;
+  --web-stroke: #f5f7ff;
+  --cable-shadow: rgb(0 0 0 / 0.38);
+}
+
+/* View Transitions API circular theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 @layer base {
@@ -61,8 +125,8 @@
   }
 
   ::selection {
-    background-color: rgba(230, 36, 41, 0.38);
-    color: #ffffff;
+    background-color: rgba(230, 36, 41, 0.3);
+    color: var(--neon-white);
   }
 }
 
@@ -77,23 +141,41 @@
 
 /* Subtle comic-book halftone screen texture */
 .bg-halftone {
-  background-image: radial-gradient(rgba(245, 247, 255, 0.055) 1px, transparent 1px);
+  background-image: radial-gradient(var(--halftone-dot) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
 /* Faint architectural grid overlay */
 .bg-city-grid {
   background-image:
-    linear-gradient(to right, rgba(245, 247, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(245, 247, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 72px 72px;
+}
+
+/* Blueprint drafting hero background grid */
+.bg-blueprint {
+  background-image:
+    radial-gradient(46% 42% at 22% 36%, var(--bp-glow-red) 0%, transparent 72%),
+    radial-gradient(46% 42% at 78% 64%, var(--bp-glow-blue) 0%, transparent 72%),
+    linear-gradient(var(--bp-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-major) 1px, transparent 1px),
+    linear-gradient(var(--bp-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-minor) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
 }
 
 /* Spider-Verse chromatic subtle shadow accent on primary display titles */
 .spider-title-edge {
   text-shadow:
-    -1.5px 0 rgba(230, 36, 41, 0.42),
-    1.5px 0 rgba(30, 107, 255, 0.42);
+    -1.5px 0 var(--title-edge-red),
+    1.5px 0 var(--title-edge-blue);
 }
 
 /* Scrollbar styling */
@@ -102,11 +184,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #07090f;
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e2436;
+  background: var(--scrollbar-thumb);
   border-radius: 4px;
 }
 
