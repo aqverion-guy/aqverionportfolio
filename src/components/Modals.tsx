@@ -3,6 +3,7 @@ import { Download, Printer, X } from 'lucide-react';
 import { PROFILE, TIMELINE, triggerResumeDownload } from '../data/experience';
 import { PROJECTS, type ProjectItem } from '../data/projects';
 import { TECH_GROUPS } from '../data/skills';
+import { playDownload, playModal, playSelect } from '../lib/sfx';
 import { GithubIcon } from './layout/Icons';
 
 interface ProjectModalProps {
@@ -14,7 +15,10 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   useEffect(() => {
     if (!project) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        playModal(false);
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -30,9 +34,13 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       aria-modal="true"
       aria-labelledby="project-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-xs dark:bg-black/80"
-      onClick={onClose}
+      onClick={() => {
+        playModal(false);
+        onClose();
+      }}
     >
       <div
+        data-lenis-prevent
         className="w-full max-w-2xl rounded-2xl border border-black/12 bg-white p-6 sm:p-8 max-h-[88vh] overflow-y-auto text-[#0c1220] shadow-2xl dark:border-white/15 dark:bg-[#10131d] dark:text-[#f5f7ff]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -50,7 +58,11 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            data-sfx-custom
+            onClick={() => {
+              playModal(false);
+              onClose();
+            }}
             aria-label="Close project details"
             className="w-9 h-9 rounded-lg border border-black/15 inline-flex items-center justify-center text-[#334155] hover:text-[#0c1220] dark:border-white/15 dark:text-[#c5cbe0] dark:hover:text-white cursor-pointer"
           >
@@ -113,7 +125,10 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        playModal(false);
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -127,9 +142,13 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
       aria-modal="true"
       aria-labelledby="resume-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-xs dark:bg-black/80"
-      onClick={onClose}
+      onClick={() => {
+        playModal(false);
+        onClose();
+      }}
     >
       <div
+        data-lenis-prevent
         className="w-full max-w-3xl rounded-2xl border border-black/12 bg-white p-6 sm:p-8 max-h-[88vh] overflow-y-auto text-[#0c1220] shadow-2xl dark:border-white/15 dark:bg-[#10131d] dark:text-[#f5f7ff]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -145,7 +164,11 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={triggerResumeDownload}
+              data-sfx-custom
+              onClick={() => {
+                playDownload();
+                triggerResumeDownload();
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#e62429] text-[#f5f7ff] hover:bg-[#c81e22] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
@@ -153,7 +176,11 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              data-sfx-custom
+              onClick={() => {
+                playSelect();
+                window.print();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-black/15 text-[#0c1220] hover:border-[#1e6bff] dark:border-white/15 dark:text-[#f5f7ff] dark:hover:border-[#1e6bff] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -161,7 +188,11 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
             </button>
             <button
               type="button"
-              onClick={onClose}
+              data-sfx-custom
+              onClick={() => {
+                playModal(false);
+                onClose();
+              }}
               aria-label="Close resume preview"
               className="w-9 h-9 rounded-lg border border-black/15 inline-flex items-center justify-center text-[#334155] hover:text-[#0c1220] dark:border-white/15 dark:text-[#c5cbe0] dark:hover:text-white cursor-pointer"
             >

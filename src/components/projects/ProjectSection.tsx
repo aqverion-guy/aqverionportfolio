@@ -70,7 +70,7 @@ export function ProjectSection({ onSelectProject }: ProjectSectionProps) {
   return (
     <section
       id="projects"
-      className="relative py-24 sm:py-28 border-b border-black/[0.08] bg-[#f4f6fb] dark:border-white/[0.08] dark:bg-[#07090f] bg-city-grid"
+      className="relative py-20 sm:py-24 border-b border-black/[0.08] bg-[#f4f6fb] dark:border-white/[0.08] dark:bg-[#07090f] bg-city-grid"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
         <motion.div

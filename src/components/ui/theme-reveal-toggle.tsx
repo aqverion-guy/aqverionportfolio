@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
-import { playSelect } from "../../lib/sfx";
+import { playThemeSwitch } from "../../lib/sfx";
 import { cn } from "../../lib/utils";
 
 type Theme = "light" | "dark";
@@ -55,7 +55,7 @@ export function ThemeRevealToggle({
   const next: Theme = current === "dark" ? "light" : "dark";
 
   const toggle = (el: HTMLButtonElement) => {
-    playSelect();
+    playThemeSwitch(next === "dark");
 
     const apply = () => {
       if (onThemeChange) {

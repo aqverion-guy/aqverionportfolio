@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { PROFILE, triggerResumeDownload } from '../../data/experience';
+import { playDownload, playModal } from '../../lib/sfx';
 import { SpiderWebTearFooter } from '../ui/spider-web-tear-footer';
 
 interface FooterProps {
@@ -19,6 +20,16 @@ const getIsDark = () => document.documentElement.classList.contains('dark');
 
 export function Footer({ onOpenResume }: FooterProps) {
   const isDark = useSyncExternalStore(subscribeTheme, getIsDark, () => true);
+
+  const handleResumeAction = () => {
+    if (onOpenResume) {
+      playModal(true);
+      onOpenResume();
+    } else {
+      playDownload();
+      triggerResumeDownload();
+    }
+  };
 
   return (
     <SpiderWebTearFooter
@@ -64,7 +75,7 @@ export function Footer({ onOpenResume }: FooterProps) {
             { label: 'LinkedIn', href: PROFILE.linkedinUrl },
             {
               label: 'Resume',
-              onClick: onOpenResume ?? triggerResumeDownload,
+              onClick: handleResumeAction,
             },
           ],
           cta: { label: 'talk.', href: `mailto:${PROFILE.email}` },
@@ -74,7 +85,7 @@ export function Footer({ onOpenResume }: FooterProps) {
         {
           icon: 'doc',
           label: 'resume',
-          onClick: onOpenResume ?? triggerResumeDownload,
+          onClick: handleResumeAction,
         },
         { icon: 'github', label: 'github', href: PROFILE.githubUrl },
       ]}

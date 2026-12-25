@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { PROFILE } from '../../data/experience';
+import { playModal } from '../../lib/sfx';
 import { ThemeRevealToggle } from '../ui/theme-reveal-toggle';
 
 interface NavbarProps {
@@ -97,7 +98,11 @@ export function Navbar({ onOpenResume }: NavbarProps) {
 
           <button
             type="button"
-            onClick={onOpenResume}
+            data-sfx-custom
+            onClick={() => {
+              playModal(true);
+              onOpenResume();
+            }}
             className="hidden sm:inline-flex items-center justify-center px-5 py-2 text-xs font-semibold tracking-wide rounded-lg bg-[#e62429] text-[#f5f7ff] hover:bg-[#c81e22] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Resume
@@ -141,7 +146,9 @@ export function Navbar({ onOpenResume }: NavbarProps) {
           })}
           <button
             type="button"
+            data-sfx-custom
             onClick={() => {
+              playModal(true);
               setMobileOpen(false);
               onOpenResume();
             }}

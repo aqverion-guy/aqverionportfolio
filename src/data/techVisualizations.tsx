@@ -1,4 +1,5 @@
 import type { ProductLayer } from '../components/ui/exploded-layers-landing';
+import type { OrbLook } from '../components/ui/thinking-orbs';
 
 export type TechVizDomain = 'all' | 'ai' | 'data' | 'systems';
 
@@ -10,6 +11,8 @@ export interface TechVisualizationItem {
   domain: Exclude<TechVizDomain, 'all'>;
   domainLabel: string;
   accent: 'crimson' | 'electric';
+  orb: OrbLook;
+  orbLabel: string;
   howItWorks: string;
   realWorld: string;
   specs: { label: string; value: string }[];
@@ -93,6 +96,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'ai',
     domainLabel: 'AI & Models',
     accent: 'crimson',
+    orb: { state: 'reasoning', variant: 'twins' },
+    orbLabel: 'reasoning · twins',
     howItWorks:
       'Artificial neurons sit in stacked layers connected by weighted synapses. Each input value is multiplied by its weight, summed with bias, and fired through an activation function so complex patterns emerge from simple math.',
     realWorld: 'Speech recognition, medical imaging diagnostics, and personalized content feeds.',
@@ -115,6 +120,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'data',
     domainLabel: 'Data & Cloud',
     accent: 'electric',
+    orb: { state: 'working', variant: 'default' },
+    orbLabel: 'working',
     howItWorks:
       'Raw events flow through sequential Extract, Transform, and Load stages without blocking downstream apps. Dirty rows are cleaned, enriched with context, and partitioned into analytics-ready storage.',
     realWorld: 'Live stock ticker ingestion, clickstream analytics, and automated ML feature stores.',
@@ -137,6 +144,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'systems',
     domainLabel: 'Compute & Systems',
     accent: 'crimson',
+    orb: { state: 'background', variant: 'spiral' },
+    orbLabel: 'background · spiral',
     howItWorks:
       'Workloads split across independent server nodes connected by a high-speed network mesh. Consensus heartbeats detect failed machines instantly and reroute traffic so the system keeps running seamlessly.',
     realWorld: 'Global social networks, multiplayer game backends, and cloud-scale AI training clusters.',
@@ -159,6 +168,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'ai',
     domainLabel: 'AI & Models',
     accent: 'electric',
+    orb: { state: 'reasoning', variant: 'default' },
+    orbLabel: 'reasoning',
     howItWorks:
       'Text is sliced into numeric tokens paired with positional coordinates, then fed into Self-Attention heads. Every token looks across the whole sentence at once to weigh which words clarify its meaning.',
     realWorld: 'Large language models, real-time code assistants, and neural machine translation.',
@@ -181,6 +192,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'data',
     domainLabel: 'Data & Cloud',
     accent: 'crimson',
+    orb: { state: 'working', variant: 'gyro' },
+    orbLabel: 'working · gyro',
     howItWorks:
       'Transactions bundle into blocks sealed with a cryptographic SHA-256 fingerprint of their contents plus the previous block’s hash. Changing one bit breaks every downstream link, guaranteeing tamper evidence.',
     realWorld: 'Verifiable audit trails, supply-chain provenance, and decentralized settlement ledgers.',
@@ -203,6 +216,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'data',
     domainLabel: 'Data & Cloud',
     accent: 'electric',
+    orb: { state: 'background', variant: 'default' },
+    orbLabel: 'background',
     howItWorks:
       'Anycast routing guides your request to the closest regional point of presence while fibre backbones synchronize replicas worldwide. Compute containers spin up elastically to match sudden traffic spikes.',
     realWorld: 'Global streaming platforms, multi-region SaaS apps, and serverless API hosting.',
@@ -225,6 +240,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'systems',
     domainLabel: 'Compute & Systems',
     accent: 'crimson',
+    orb: { state: 'waiting', variant: 'default' },
+    orbLabel: 'waiting',
     howItWorks:
       'Unlike classical bits locked at 0 or 1, a qubit exists in a superposition of both states simultaneously on the Bloch sphere. Entanglement links qubits so quantum gates interfere wrong paths out and amplify right answers.',
     realWorld: 'Molecular drug discovery, battery chemistry simulation, and combinatorial optimization.',
@@ -247,6 +264,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'ai',
     domainLabel: 'AI & Models',
     accent: 'electric',
+    orb: { state: 'searching', variant: 'default' },
+    orbLabel: 'searching',
     howItWorks:
       'Convolutional or patch filters slide across raw pixel grids to detect lines, textures, and parts hierarchically. Detection heads draw tight bounding boxes and output per-object confidence percentages.',
     realWorld: 'Autonomous lane perception, warehouse defect inspection, and instant OCR scanning.',
@@ -269,6 +288,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'systems',
     domainLabel: 'Compute & Systems',
     accent: 'crimson',
+    orb: { state: 'compacting', variant: 'fuse' },
+    orbLabel: 'compacting · fuse',
     howItWorks:
       'Instead of executing one complex thread at a time like a CPU, GPUs schedule thousands of lightweight cores in lockstep warps. Matrix math across millions of weights runs together in a single clock cycle.',
     realWorld: 'Real-time ray tracing, deep learning training, and large-scale physics simulations.',
@@ -291,6 +312,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'systems',
     domainLabel: 'Compute & Systems',
     accent: 'electric',
+    orb: { state: 'searching', variant: 'lighthouse' },
+    orbLabel: 'searching · lighthouse',
     howItWorks:
       'Deep packet inspection and behavioral anomaly models watch network traffic against baseline identity profiles. When an unauthorized scan or credential spike appears, zero-trust rules isolate that path immediately.',
     realWorld: 'Banking fraud shields, DDoS edge mitigation, and enterprise endpoint intrusion defense.',
@@ -313,6 +336,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'systems',
     domainLabel: 'Compute & Systems',
     accent: 'crimson',
+    orb: { state: 'retrying', variant: 'default' },
+    orbLabel: 'retrying',
     howItWorks:
       'LiDAR, IMUs, and stereo cameras continuously sample the physical environment in a fast control loop. Motion planners solve inverse kinematics and drive electric actuators cleanly around obstacles.',
     realWorld: 'Surgical precision arms, warehouse fulfillment bots, and autonomous drones.',
@@ -335,6 +360,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'ai',
     domainLabel: 'AI & Models',
     accent: 'electric',
+    orb: { state: 'retrying', variant: 'surge' },
+    orbLabel: 'retrying · surge',
     howItWorks:
       'Instead of relying purely on memorized training weights, Retrieval-Augmented Generation converts your question into an embedding vector, retrieves the exact matching document paragraphs, and feeds them to the LLM as verified context.',
     realWorld: 'Enterprise knowledge copilots, legal research assistants, and cited customer support.',
@@ -357,6 +384,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'data',
     domainLabel: 'Data & Cloud',
     accent: 'crimson',
+    orb: { state: 'compacting', variant: 'squeeze' },
+    orbLabel: 'compacting · squeeze',
     howItWorks:
       'Rather than scanning millions of rows top-to-bottom, databases maintain balanced B-Trees or HNSW graphs sorted by key. A lookup hops down just 3–4 branch levels to land directly on the target record.',
     realWorld: 'Millisecond airline seat lookups, fintech ledger queries, and instant user search.',
@@ -379,6 +408,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'ai',
     domainLabel: 'AI & Models',
     accent: 'electric',
+    orb: { state: 'base', variant: 'default' },
+    orbLabel: 'base',
     howItWorks:
       'An autonomous agent observes its current state, picks an action, and receives a scalar reward or penalty from the environment. Over thousands of trial episodes it discovers optimal long-term strategies without human labels.',
     realWorld: 'Game-playing superhuman agents, data-center cooling optimization, and LLM alignment (RLHF).',
@@ -401,6 +432,8 @@ export const TECH_VISUALIZATIONS: TechVisualizationItem[] = [
     domain: 'ai',
     domainLabel: 'AI & Models',
     accent: 'crimson',
+    orb: { state: 'compacting', variant: 'default' },
+    orbLabel: 'compacting',
     howItWorks:
       'Diffusion models start from pure static snow and predict what noise to subtract step by step under text-prompt guidance. Each denoising pass carves sharper structure out of randomness until crisp media emerges.',
     realWorld: 'Concept art synthesis, photorealistic product renders, and audio/video generation.',

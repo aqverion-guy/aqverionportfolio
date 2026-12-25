@@ -6,8 +6,9 @@ import {
   type TechVizDomain,
 } from '../../data/techVisualizations';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { playPulse, playReplay, playSelect } from '../../lib/sfx';
+import { playExplodeStack, playSelect, playTechSim } from '../../lib/sfx';
 import { ExplodedProductStack } from '../ui/exploded-layers-landing';
+import { MovingTechLogo } from './MovingTechLogo';
 import { TechVizCanvas } from './TechVizCanvas';
 
 const DOMAIN_FILTERS: { id: TechVizDomain; label: string }[] = [
@@ -25,7 +26,7 @@ export function TechVisualizationsSection() {
   const [exploded, setExploded] = useState(true);
   const [hoveredLayer, setHoveredLayer] = useState<number | null>(null);
 
-  const stackGap = useSpring(exploded ? 42 : 0, { stiffness: 120, damping: 20 });
+  const stackGap = useSpring(exploded ? 34 : 0, { stiffness: 120, damping: 20 });
   const stackTurn = useSpring(-40, { stiffness: 80, damping: 18 });
 
   const filtered = useMemo(() => {
@@ -40,17 +41,17 @@ export function TechVisualizationsSection() {
   const accentHex = active.accent === 'crimson' ? '#e62429' : '#1e6bff';
 
   const handleSelectViz = (id: string) => {
-    playSelect();
+    playTechSim(id);
     setSelectedId(id);
     setHoveredLayer(null);
     setPulseKey((k) => k + 1);
   };
 
   const handleToggleExplode = () => {
-    playReplay();
     const next = !exploded;
+    playExplodeStack(next);
     setExploded(next);
-    stackGap.set(next ? 42 : 0);
+    stackGap.set(next ? 34 : 0);
   };
 
   return (
@@ -60,7 +61,13 @@ export function TechVisualizationsSection() {
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* Header */}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10"
+        >
           <div className="max-w-2xl">
             <p className="font-mono-tech mb-3 text-xs tracking-[0.16em] text-[#e62429]">
               ARCHITECTURE &amp; EXPLODED SYSTEMS
@@ -112,10 +119,16 @@ export function TechVisualizationsSection() {
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
         {/* Main Interactive Stage: Left Simulation + Explanation | Right 3D Exploded Layer Stack */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch mb-10">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.6, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch mb-10"
+        >
           {/* Left: Live Visualization & Plain-Language Explanation */}
           <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-black/[0.09] bg-white p-5 sm:p-7 dark:border-white/[0.09] dark:bg-[#10131d]">
             <div>
@@ -132,7 +145,7 @@ export function TechVisualizationsSection() {
                   type="button"
                   data-sfx-custom
                   onClick={() => {
-                    playPulse();
+                    playTechSim(active.id);
                     setPulseKey((k) => k + 1);
                   }}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-black/[0.1] bg-[#f4f6fb] px-3 py-1.5 text-xs font-semibold text-[#0c1220] transition-colors hover:border-[#1e6bff] dark:border-white/[0.12] dark:bg-[#0c101b] dark:text-[#f5f7ff] dark:hover:border-[#1e6bff] whitespace-nowrap shrink-0"
@@ -142,12 +155,24 @@ export function TechVisualizationsSection() {
                 </button>
               </div>
 
-              <h3 className="font-display text-2xl font-extrabold tracking-tight text-[#0c1220] sm:text-3xl dark:text-[#f5f7ff]">
-                {active.title}
-              </h3>
-              <p className="mt-1 text-sm font-medium text-[#334155] dark:text-[#c5cbe0]">
-                {active.tagline}
-              </p>
+              <div className="flex items-center gap-3.5">
+                <div className="shrink-0 text-[#0c1220] dark:text-[#f5f7ff]">
+                  <MovingTechLogo
+                    vizId={active.id}
+                    size={42}
+                    accentColor={accentHex}
+                    active
+                  />
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl font-extrabold tracking-tight text-[#0c1220] sm:text-3xl dark:text-[#f5f7ff]">
+                    {active.title}
+                  </h3>
+                  <p className="mt-0.5 text-sm font-medium text-[#334155] dark:text-[#c5cbe0]">
+                    {active.tagline}
+                  </p>
+                </div>
+              </div>
 
               {/* Animated Canvas Stage */}
               <div className="mt-5 h-[230px] sm:h-[260px] w-full rounded-xl border border-black/[0.07] bg-[#f8fafe] p-3 text-[#0c1220] dark:border-white/[0.07] dark:bg-[#07090f] dark:text-[#f5f7ff]">
@@ -181,17 +206,21 @@ export function TechVisualizationsSection() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-black/[0.06] pt-3.5 dark:border-white/[0.06]">
-                <p className="text-xs text-[#58657a] dark:text-[#9299aa]">
+              <div className="space-y-3 border-t border-black/[0.06] pt-3.5 dark:border-white/[0.06]">
+                <p className="text-xs leading-relaxed text-[#58657a] dark:text-[#9299aa]">
                   <strong className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">
                     Real-World Use:
                   </strong>{' '}
                   {active.realWorld}
                 </p>
-                <div className="flex items-center gap-4 font-mono-tech text-[11px] tabular-nums text-[#58657a] dark:text-[#9299aa] shrink-0">
-                  {active.specs.map((sp) => (
-                    <span key={sp.label}>
-                      {sp.value}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono-tech text-[11px] tabular-nums text-[#58657a] dark:text-[#9299aa]">
+                  {active.specs.map((sp, idx) => (
+                    <span key={sp.label} className="inline-flex items-center gap-2">
+                      {idx > 0 && <span aria-hidden="true">·</span>}
+                      <span>{sp.label}:</span>
+                      <strong className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">
+                        {sp.value}
+                      </strong>
                     </span>
                   ))}
                 </div>
@@ -231,9 +260,15 @@ export function TechVisualizationsSection() {
                 stackTurn.set(-40 + ratio * 28);
               }}
               onPointerLeave={() => stackTurn.set(-40)}
-              className="relative my-4 grid h-[240px] sm:h-[260px] place-items-center overflow-hidden rounded-xl border border-black/[0.06] bg-[#edf1f8] dark:border-white/[0.06] dark:bg-[#07090f]"
+              className="relative my-5 grid h-[270px] sm:h-[310px] place-items-center overflow-hidden rounded-xl border border-black/[0.06] bg-[#edf1f8] dark:border-white/[0.06] dark:bg-[#07090f]"
             >
-              <div className="scale-[0.68] sm:scale-[0.74]">
+              <div
+                className={`transition-transform duration-300 ${
+                  exploded
+                    ? '-translate-y-4 scale-[0.68] sm:scale-[0.74]'
+                    : 'translate-y-2 scale-[0.76] sm:scale-[0.82]'
+                }`}
+              >
                 <ExplodedProductStack
                   layers={active.layers}
                   gap={stackGap}
@@ -278,50 +313,65 @@ export function TechVisualizationsSection() {
               })}
             </ol>
           </div>
-        </div>
+        </motion.div>
 
-        {/* All 15 Incredible Tech Visualizations Grid */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display text-lg font-bold text-[#0c1220] dark:text-[#f5f7ff]">
-              Complete Visualization Directory
-            </h3>
-            <span className="font-mono-tech text-xs tabular-nums text-[#58657a] dark:text-[#9299aa]">
+        {/* Animated Tech Logos Directory for all 15 systems */}
+        <div className="mt-12">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div>
+              <h3 className="font-display text-lg font-bold text-[#0c1220] dark:text-[#f5f7ff]">
+                Complete Visualization Directory
+              </h3>
+              <p className="mt-0.5 text-xs text-[#58657a] dark:text-[#9299aa]">
+                Tap any moving tech logo to inspect its live simulation and 3D internal layers above
+              </p>
+            </div>
+            <span className="font-mono-tech text-xs tabular-nums text-[#58657a] dark:text-[#9299aa] shrink-0">
               Showing {filtered.length} of {TECH_VISUALIZATIONS.length}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl border border-black/[0.08] bg-white/85 px-6 py-8 sm:grid-cols-3 lg:grid-cols-5 dark:border-white/[0.08] dark:bg-[#10131d]/90">
             {filtered.map((item) => {
               const isSelected = item.id === active.id;
-              const isCrimson = item.accent === 'crimson';
-              const badgeColor = isCrimson ? '#e62429' : '#1e6bff';
+              const logoColor =
+                item.accent === 'crimson' ? '#e62429' : '#1e6bff';
               return (
                 <button
                   key={item.id}
                   type="button"
                   data-sfx-custom
                   onClick={() => handleSelectViz(item.id)}
-                  className={`group flex cursor-pointer flex-col items-start rounded-xl border p-4 text-left transition-all ${
+                  aria-pressed={isSelected}
+                  className={`group flex cursor-pointer flex-col items-center rounded-xl p-3.5 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e6bff] ${
                     isSelected
-                      ? 'border-[#0c1220] bg-white shadow-xs dark:border-[#f5f7ff] dark:bg-[#151a28]'
-                      : 'border-black/[0.08] bg-white/75 hover:border-black/25 hover:bg-white dark:border-white/[0.08] dark:bg-[#10131d]/80 dark:hover:border-white/25 dark:hover:bg-[#10131d]'
+                      ? 'bg-[#edf1f8] ring-1 ring-black/12 dark:bg-[#151a28] dark:ring-white/15'
+                      : 'hover:bg-[#f4f6fb] dark:hover:bg-[#151a28]/60'
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between gap-2 text-[11px] font-mono-tech tabular-nums">
-                    <span className="font-bold" style={{ color: badgeColor }}>
-                      {item.index}
-                    </span>
-                    <span className="text-[#58657a] dark:text-[#9299aa]">
-                      {item.domainLabel}
-                    </span>
+                  <div className="mb-3 text-[#0c1220] transition-transform duration-200 group-hover:scale-105 dark:text-[#f5f7ff]">
+                    <MovingTechLogo
+                      vizId={item.id}
+                      size={50}
+                      accentColor={logoColor}
+                      active={isSelected}
+                    />
                   </div>
-                  <p className="font-display mt-1.5 text-base font-bold text-[#0c1220] dark:text-[#f5f7ff]">
+
+                  <span
+                    className="font-mono-tech text-[10px] font-bold tabular-nums"
+                    style={{ color: logoColor }}
+                  >
+                    {item.index} · {item.domainLabel}
+                  </span>
+
+                  <span className="font-display mt-1 text-sm font-bold leading-snug text-[#0c1220] dark:text-[#f5f7ff]">
                     {item.title}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#58657a] dark:text-[#9299aa]">
+                  </span>
+
+                  <span className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#58657a] dark:text-[#9299aa]">
                     {item.tagline}
-                  </p>
+                  </span>
                 </button>
               );
             })}

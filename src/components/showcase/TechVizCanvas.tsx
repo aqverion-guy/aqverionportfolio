@@ -446,25 +446,25 @@ export function TechVizCanvas({ vizId, accent, pulseKey }: TechVizCanvasProps) {
       ];
       return (
         <svg viewBox="0 0 420 250" className="w-full h-full select-none" aria-label="Computer Vision visualization">
-          <rect x="28" y="34" width="364" height="178" rx="12" fill="var(--bg-surface)" stroke="currentColor" strokeOpacity="0.16" />
+          <rect x="28" y="24" width="364" height="196" rx="12" fill="var(--bg-surface)" stroke="currentColor" strokeOpacity="0.16" />
           {/* Stylized person & vehicle silhouettes */}
-          <circle cx="116" cy="92" r="16" fill="currentColor" fillOpacity="0.18" />
-          <path d="M90 174 Q116 112 142 174 Z" fill="currentColor" fillOpacity="0.18" />
-          <rect x="225" y="128" width="115" height="36" rx="10" fill="currentColor" fillOpacity="0.16" />
-          <circle cx="250" cy="166" r="11" fill="currentColor" fillOpacity="0.28" />
-          <circle cx="315" cy="166" r="11" fill="currentColor" fillOpacity="0.28" />
+          <circle cx="116" cy="96" r="16" fill="currentColor" fillOpacity="0.18" />
+          <path d="M90 178 Q116 116 142 178 Z" fill="currentColor" fillOpacity="0.18" />
+          <rect x="225" y="132" width="115" height="36" rx="10" fill="currentColor" fillOpacity="0.16" />
+          <circle cx="250" cy="170" r="11" fill="currentColor" fillOpacity="0.28" />
+          <circle cx="315" cy="170" r="11" fill="currentColor" fillOpacity="0.28" />
           {/* Bounding boxes */}
           {boxes.map((b) => (
             <g key={b.label}>
-              <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={b.color} fillOpacity="0.06" stroke={b.color} strokeWidth="2" />
-              <rect x={b.x} y={b.y - 18} width={b.w} height="18" rx="3" fill={b.color} />
-              <text x={b.x + 6} y={b.y - 5} className="fill-white text-[9.5px] font-mono-tech font-bold">
+              <rect x={b.x} y={b.y + 4} width={b.w} height={b.h} fill={b.color} fillOpacity="0.06" stroke={b.color} strokeWidth="2" />
+              <rect x={b.x} y={b.y - 14} width={b.w} height="18" rx="3" fill={b.color} />
+              <text x={b.x + 6} y={b.y - 1} className="fill-white text-[9.5px] font-mono-tech font-bold">
                 {b.label}
               </text>
             </g>
           ))}
           {/* Scanline */}
-          <line x1={scanX} y1="36" x2={scanX} y2="210" stroke={ELECTRIC} strokeOpacity="0.7" strokeWidth="1.8" />
+          <line x1={scanX} y1="26" x2={scanX} y2="218" stroke={ELECTRIC} strokeOpacity="0.7" strokeWidth="1.8" />
         </svg>
       );
     }

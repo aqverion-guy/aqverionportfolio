@@ -13,7 +13,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { playSelect } from '../../lib/sfx';
+import { playSignalNote } from '../../lib/sfx';
 import {
   SignalPathDiagram,
   type SignalNode,
@@ -137,7 +137,13 @@ export function MathToRealLifeSection() {
       className="relative overflow-x-clip border-b border-black/[0.08] bg-[#f4f6fb] bg-halftone py-20 sm:py-24 dark:border-white/[0.08] dark:bg-[#07090f]"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="mb-10 max-w-3xl">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-10 max-w-3xl"
+        >
           <p className="font-mono-tech mb-3 text-xs tracking-[0.16em] text-[#e62429]">
             MATH → CODE → REALITY
           </p>
@@ -147,7 +153,7 @@ export function MathToRealLifeSection() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#58657a] sm:text-base dark:text-[#9299aa]">
             Tap any math concept on the left to watch it travel through code and power a real product people use every day.
           </p>
-        </div>
+        </motion.div>
 
         {/* Column lane headers aligned cleanly on desktop */}
         <div className="hidden grid-cols-3 px-4 pb-2 font-mono-tech text-[11px] tracking-[0.14em] uppercase text-[#58657a] sm:grid dark:text-[#9299aa]">
@@ -157,7 +163,13 @@ export function MathToRealLifeSection() {
         </div>
 
         {/* Interactive Signal Path Diagram */}
-        <div className="rounded-2xl border border-black/[0.09] bg-white/85 px-3 py-6 shadow-xs backdrop-blur-xs sm:px-6 sm:py-8 dark:border-white/[0.09] dark:bg-[#10131d]/90 dark:shadow-none">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.6, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-2xl border border-black/[0.09] bg-white/85 px-3 py-6 shadow-xs backdrop-blur-xs sm:px-6 sm:py-8 dark:border-white/[0.09] dark:bg-[#10131d]/90 dark:shadow-none"
+        >
           <SignalPathDiagram
             hub={{ label: 'Python & Code', icon: <Code2 /> }}
             sources={MATH_SOURCES}
@@ -166,7 +178,7 @@ export function MathToRealLifeSection() {
             activeSourceId={activeId}
             onSourceClick={(s) => setActiveId(s.id)}
           />
-        </div>
+        </motion.div>
 
         {/* Compact selector tabs matching the 4 math languages */}
         <div
@@ -174,7 +186,7 @@ export function MathToRealLifeSection() {
           aria-label="Choose a math-to-code example"
           className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-black/[0.08] dark:border-white/[0.08]"
         >
-          {STORIES.map((story) => {
+          {STORIES.map((story, idx) => {
             const selected = story.id === active.id;
             return (
               <button
@@ -184,7 +196,7 @@ export function MathToRealLifeSection() {
                 data-sfx-custom
                 aria-selected={selected}
                 onClick={() => {
-                  playSelect();
+                  playSignalNote(idx);
                   setActiveId(story.id);
                 }}
                 className={`relative cursor-pointer pb-3 font-display text-sm font-bold tracking-tight transition-colors whitespace-nowrap shrink-0 ${
@@ -234,7 +246,7 @@ export function MathToRealLifeSection() {
               <h3 className="font-display mt-2 text-xl font-bold text-[#0c1220] dark:text-[#f5f7ff]">
                 {active.mathTitle}
               </h3>
-              <p className="font-mono-tech mt-3 border-l-2 border-[#e62429] pl-3 text-sm font-medium text-[#0c1220] dark:text-[#f5f7ff]">
+              <p className="font-mono-tech mt-3 rounded-lg border border-black/[0.08] bg-white px-3.5 py-2.5 text-xs font-medium text-[#0c1220] sm:text-[13px] dark:border-white/[0.08] dark:bg-[#0c101b] dark:text-[#f5f7ff]">
                 {active.formula}
               </p>
               <p className="mt-3 text-sm leading-relaxed text-[#58657a] dark:text-[#9299aa]">

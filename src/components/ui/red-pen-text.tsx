@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
+import { playPenScratch } from "../../lib/sfx";
 import { cn } from "../../lib/utils";
 
 export interface Correction {
@@ -143,7 +144,11 @@ export default function RedPenText({
       {again && (
         <button
           type="button"
-          onClick={() => setRound((r) => r + 1)}
+          data-sfx-custom
+          onClick={() => {
+            playPenScratch();
+            setRound((r) => r + 1);
+          }}
           className="mt-7 h-10 rounded-full border border-black/15 bg-white px-5 text-sm font-medium text-[#0c1220] outline-none transition-colors hover:border-[#e62429] hover:bg-[#e62429]/10 focus-visible:ring-2 focus-visible:ring-[#1e6bff] dark:border-white/15 dark:bg-[#10131d] dark:text-[#f5f7ff] dark:hover:border-[#e62429] dark:hover:bg-[#e62429]/15 cursor-pointer"
         >
           {again}

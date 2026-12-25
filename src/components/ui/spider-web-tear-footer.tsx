@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { playCopy, playReplay, playSelect } from "../../lib/sfx";
+import { useLenis } from "lenis/react";
+import { playCopy, playReplay, playSelect, playWebThwip } from "../../lib/sfx";
 
 // #region procedural tear geometry
 export type Flap = {
@@ -787,6 +788,7 @@ function ActionLink({
     return (
       <button
         type="button"
+        data-sfx-custom
         onClick={onClickAction}
         className={className}
         aria-label={label}
@@ -862,6 +864,7 @@ export function SpiderWebTearFooter({
   const timers = React.useRef<number[]>([]);
 
   const still = useReducedMotion();
+  const lenis = useLenis();
   const [stage, setStage] = React.useState(0);
   const [hit, setHit] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
@@ -1079,7 +1082,7 @@ export function SpiderWebTearFooter({
 
   const shootWeb = () => {
     if (s.busy || stage < 3) return;
-    playReplay();
+    playWebThwip();
     const next = s.seed + 1;
     const swap = () => {
       s.seed = next;
@@ -1129,8 +1132,14 @@ export function SpiderWebTearFooter({
     }
   };
 
-  const toTop = () =>
-    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+  const toTop = () => {
+    playReplay();
+    if (lenis && !still) {
+      lenis.scrollTo(0, { duration: 1.25 });
+    } else {
+      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    }
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1279,6 +1288,7 @@ export function SpiderWebTearFooter({
         <div className="tpf-row tpf-h" style={H(0)}>
           <button
             type="button"
+            data-sfx-custom
             className="tpf-ib tpf-up"
             onClick={toTop}
             aria-label="Back to top"

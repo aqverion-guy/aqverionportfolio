@@ -279,7 +279,13 @@ export function TechStack() {
       className="relative py-20 sm:py-24 border-b border-black/[0.08] bg-[#f4f6fb] dark:border-white/[0.08] dark:bg-[#07090f] bg-halftone overflow-x-clip"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-stretch">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-stretch"
+        >
           {/* Left: Interactive Keyboard Folder Explorer */}
           <div className="lg:col-span-4 flex">
             <KeyboardFolderExplorer
@@ -365,7 +371,7 @@ export function TechStack() {
               </AnimatePresence>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

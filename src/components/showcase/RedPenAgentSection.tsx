@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import RedPenText from '../ui/red-pen-text';
-import { playPulse, playSelect } from '../../lib/sfx';
+import { playAgentState, playPulse } from '../../lib/sfx';
 import {
   PARTICLE_AGENT_STATES,
   ParticleAgent,
@@ -8,17 +10,24 @@ import {
 } from '../ui/particle-agent';
 
 export function RedPenAgentSection() {
+  const reduced = useReducedMotion();
   const [agentState, setAgentState] = useState<ParticleAgentState>('idle');
 
   return (
     <section
       id="manifesto"
-      className="relative py-16 sm:py-20 lg:py-24 border-b border-black/[0.08] bg-[#f4f6fb] dark:border-white/[0.08] dark:bg-[#07090f] bg-halftone overflow-hidden"
+      className="relative py-20 sm:py-24 border-b border-black/[0.08] bg-[#f4f6fb] dark:border-white/[0.08] dark:bg-[#07090f] bg-halftone overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Half — Red Pen Text (1st prompt) */}
-          <div className="lg:col-span-6 flex flex-col justify-center">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-6 flex flex-col justify-center"
+          >
             <p className="font-mono-tech text-xs tracking-[0.16em] text-[#e62429] mb-5">
               ENGINEERING MINDSET
             </p>
@@ -42,10 +51,16 @@ export function RedPenAgentSection() {
             <p className="mt-6 text-sm sm:text-base leading-relaxed text-[#58657a] dark:text-[#9299aa] max-w-lg">
               Focused on Python, machine learning, NLP, and data pipelines designed for production reliability instead of tutorial clones.
             </p>
-          </div>
+          </motion.div>
 
           {/* Right Half — Interactive Particle Agent (2nd prompt) */}
-          <div className="lg:col-span-6 flex flex-col">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-6 flex flex-col"
+          >
             <div
               onClick={() => playPulse()}
               className="relative rounded-2xl border border-black/12 bg-[#07090f] shadow-lg overflow-hidden h-[360px] sm:h-[430px] lg:h-[490px] dark:border-white/[0.1] dark:shadow-none"
@@ -107,7 +122,7 @@ export function RedPenAgentSection() {
                     aria-checked={active}
                     title={item.note}
                     onClick={() => {
-                      playSelect();
+                      playAgentState(item.id);
                       setAgentState(item.id);
                     }}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-mono-tech transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
@@ -125,7 +140,7 @@ export function RedPenAgentSection() {
             <p className="mt-2.5 text-xs text-[#58657a] dark:text-[#9299aa]">
               Move cursor to guide gaze · Click figure for pulse
             </p>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

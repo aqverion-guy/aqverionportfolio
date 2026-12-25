@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  AnimatePresence,
   MotionConfig,
   motion,
   useMotionValue,
@@ -17,6 +16,7 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react";
+import { playCardSlide, playModal, playSelect } from "../../lib/sfx";
 import { cn } from "../../lib/utils";
 
 export { cn };
@@ -231,7 +231,7 @@ function IsometricCardFace({
 
       return (
         <div
-          className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border bg-white/95 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-md transition-colors duration-200 dark:bg-[#10131d]/95 dark:shadow-2xl dark:shadow-black/70"
+          className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl border bg-white p-4 shadow-xl shadow-slate-900/10 transition-colors duration-200 dark:bg-[#10131d] dark:shadow-2xl dark:shadow-black/70"
           style={{
             borderColor: isFocused ? accentColor : "var(--border-strong)",
           }}
@@ -333,7 +333,7 @@ function IsometricCardFace({
 
     case "window":
       return (
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-black/12 bg-white/95 shadow-xl shadow-slate-900/10 ring-1 ring-inset ring-black/[0.04] backdrop-blur-md dark:border-white/15 dark:bg-[#10131d]/90 dark:shadow-black/55 dark:ring-white/10">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-black/12 bg-white shadow-xl shadow-slate-900/10 ring-1 ring-inset ring-black/[0.04] dark:border-white/15 dark:bg-[#10131d] dark:shadow-black/55 dark:ring-white/10">
           <div
             aria-hidden="true"
             className="flex h-7 items-center justify-between border-b border-black/[0.08] bg-slate-100/80 px-3 dark:border-white/10 dark:bg-white/[0.04]"
@@ -389,7 +389,7 @@ function IsometricCardFace({
             </span>
           </div>
 
-          <div className="relative z-10 flex items-center justify-between border-t border-white/15 bg-black/30 px-3 py-2 text-[9px] font-medium text-[#f5f7ff]/85 backdrop-blur-md">
+          <div className="relative z-10 flex items-center justify-between border-t border-white/15 bg-black/45 px-3 py-2 text-[9px] font-medium text-[#f5f7ff]/85">
             <span>{card.captionLines?.[0] ?? "Stage blur"}</span>
             <span className="text-[#c5cbe0]/75">
               {card.captionLines?.[1] ?? "Dual rim"}
@@ -402,7 +402,7 @@ function IsometricCardFace({
       const ctaText = card.ctaLabel ?? card.title;
       const href = card.ctaHref ?? TWENTY_FIRST_REFERRAL_URL;
       return (
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#e62429]/40 bg-white/95 shadow-xl shadow-slate-900/12 ring-1 ring-inset ring-black/[0.04] backdrop-blur-md dark:bg-[#10131d]/95 dark:shadow-black/65 dark:ring-white/15">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#e62429]/40 bg-white shadow-xl shadow-slate-900/12 ring-1 ring-inset ring-black/[0.04] dark:bg-[#10131d] dark:shadow-black/65 dark:ring-white/15">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#e62429]/10 via-transparent to-transparent dark:from-[#e62429]/12 dark:to-[#07090f]/75"
@@ -502,6 +502,30 @@ export function IsometricCardStack({
   >(defaultActiveIndex);
   const [hoveredIndex, setHoveredIndex] = React.useState<number | null>(null);
   const [isCyclePlaying, setIsCyclePlaying] = React.useState(autoCycle);
+  const hoverTimerRef = React.useRef<number | null>(null);
+
+  const scheduleHover = React.useCallback((idx: number | null) => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    if (idx === null) {
+      setHoveredIndex(null);
+      return;
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredIndex(idx);
+      hoverTimerRef.current = null;
+    }, 55);
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current !== null) {
+        window.clearTimeout(hoverTimerRef.current);
+      }
+    };
+  }, []);
 
   React.useEffect(() => {
     setIsCyclePlaying(autoCycle);
@@ -575,6 +599,7 @@ export function IsometricCardStack({
   const stepCard = React.useCallback(
     (delta: number) => {
       if (cardCount === 0) return;
+      playCardSlide(delta);
       setIsCyclePlaying(false);
       if (lockedIndex === null) {
         setLockedIndex(delta > 0 ? 0 : cardCount - 1);
@@ -643,7 +668,7 @@ export function IsometricCardStack({
         {/* Interactive 3D card stack stage */}
         <div
           className="relative flex flex-1 items-center justify-center px-4 pt-10 pb-4"
-          onMouseLeave={() => setHoveredIndex(null)}
+          onMouseLeave={() => scheduleHover(null)}
         >
           <motion.div
             style={{
@@ -673,20 +698,20 @@ export function IsometricCardStack({
               if (hasSelection) {
                 if (isActive) {
                   targetX = baseX;
-                  targetY = baseY - 24;
-                  targetScale = 1.1;
+                  targetY = baseY - 18;
+                  targetScale = 1.09;
                   targetRotateY = 12;
                   targetSkewY = 1.5;
                   targetOpacity = 1;
                   targetZIndex = 100;
                 } else if (index < activeIndex) {
-                  targetX = baseX - 26;
-                  targetY = baseY + 10;
+                  targetX = baseX - 24;
+                  targetY = baseY + 8;
                   targetScale = 0.95;
                   targetOpacity = 0.48;
                 } else {
-                  targetX = baseX + 26;
-                  targetY = baseY - 10;
+                  targetX = baseX + 24;
+                  targetY = baseY - 8;
                   targetScale = 0.96;
                   targetOpacity = 0.7;
                 }
@@ -695,7 +720,7 @@ export function IsometricCardStack({
               return (
                 <div
                   key={card.id}
-                  onMouseEnter={() => setHoveredIndex(index)}
+                  onMouseEnter={() => scheduleHover(index)}
                   style={{
                     zIndex: targetZIndex,
                     transform: `translate3d(${baseX}px, ${baseY}px, 0)`,
@@ -732,9 +757,11 @@ export function IsometricCardStack({
                     />
                     <button
                       type="button"
+                      data-sfx-custom
                       aria-pressed={lockedIndex === index}
                       aria-label={`Inspect ${card.title}`}
                       onClick={() => {
+                        playCardSlide(lockedIndex === index ? -1 : 1);
                         setIsCyclePlaying(false);
                         setLockedIndex(lockedIndex === index ? null : index);
                       }}
@@ -748,13 +775,14 @@ export function IsometricCardStack({
         </div>
 
         {/* Bottom metadata bar & compact navigation controls */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.08] bg-white/85 px-5 py-4 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#07090f]/80 sm:px-7">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.08] bg-white px-5 py-4 dark:border-white/[0.08] dark:bg-[#0b0e17] sm:px-7">
           {/* Left navigation controls */}
           <div className="flex min-w-[140px] items-center gap-1.5">
             {showControls && (
               <>
                 <button
                   type="button"
+                  data-sfx-custom
                   onClick={() => stepCard(-1)}
                   aria-label="Previous project layer"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-[#e62429] hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-[#e62429] dark:hover:text-[#f5f7ff] cursor-pointer"
@@ -773,9 +801,11 @@ export function IsometricCardStack({
                         key={card.id}
                         type="button"
                         role="tab"
+                        data-sfx-custom
                         aria-selected={selected}
                         aria-label={`Select ${card.title}`}
                         onClick={() => {
+                          playCardSlide(lockedIndex === index ? -1 : 1);
                           setIsCyclePlaying(false);
                           setLockedIndex(lockedIndex === index ? null : index);
                         }}
@@ -791,6 +821,7 @@ export function IsometricCardStack({
                 </div>
                 <button
                   type="button"
+                  data-sfx-custom
                   onClick={() => stepCard(1)}
                   aria-label="Next project layer"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-[#1e6bff] hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-[#1e6bff] dark:hover:text-[#f5f7ff] cursor-pointer"
@@ -799,9 +830,13 @@ export function IsometricCardStack({
                 </button>
                 <button
                   type="button"
+                  data-sfx-custom
                   aria-pressed={isCyclePlaying}
                   aria-label={isCyclePlaying ? "Pause auto-cycle" : "Start auto-cycle"}
-                  onClick={() => setIsCyclePlaying((prev) => !prev)}
+                  onClick={() => {
+                    playSelect();
+                    setIsCyclePlaying((prev) => !prev);
+                  }}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 bg-white text-[#334155] transition-colors hover:border-black/35 hover:text-[#0c1220] dark:border-white/15 dark:bg-[#10131d] dark:text-[#c5cbe0] dark:hover:border-white/35 dark:hover:text-[#f5f7ff] cursor-pointer"
                 >
                   {isCyclePlaying ? (
@@ -813,8 +848,10 @@ export function IsometricCardStack({
                 {lockedIndex !== null && (
                   <button
                     type="button"
+                    data-sfx-custom
                     aria-label="Reset card focus"
                     onClick={() => {
+                      playCardSlide(-1);
                       setIsCyclePlaying(false);
                       setHoveredIndex(null);
                       setLockedIndex(null);
@@ -828,68 +865,54 @@ export function IsometricCardStack({
             )}
           </div>
 
-          {/* Center active layer info bar (clean unboxed text separators) */}
-          <div className="flex flex-1 justify-center">
-            <AnimatePresence mode="wait" initial={false}>
-              {activeCard ? (
-                <motion.div
-                  key={activeCard.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs"
-                >
-                  <span className="font-mono-tech text-[#58657a] dark:text-[#9299aa]">
-                    {activeCard.category}
-                  </span>
-                  <span className="text-black/25 dark:text-white/25" aria-hidden="true">·</span>
-                  <span className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">
-                    {displayActiveTitle}
-                  </span>
-                  <span className="font-mono-tech text-[11px] text-[#58657a] dark:text-[#9299aa]">
-                    {(activeIndex ?? 0) + 1}/{cardCount}
-                  </span>
-                  {onInspectCard && activeCard.kind === "project" && (
-                    <button
-                      type="button"
-                      onClick={() => onInspectCard(activeCard)}
-                      className="ml-1 inline-flex items-center gap-1 font-semibold text-[#e62429] hover:underline underline-offset-4 cursor-pointer"
-                    >
-                      {inspectLabel}
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </motion.div>
-              ) : pillHref ? (
-                <motion.a
-                  key="pill-link"
-                  href={pillHref}
-                  target={/^https?:\/\//i.test(pillHref) ? "_blank" : undefined}
-                  rel={/^https?:\/\//i.test(pillHref) ? "noopener noreferrer" : undefined}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#58657a] transition-colors hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff]"
-                >
-                  <span>{pillLabel}</span>
-                </motion.a>
-              ) : (
-                <motion.button
-                  key="pill-button"
-                  type="button"
-                  onClick={() => stepCard(1)}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="inline-flex items-center text-xs font-medium text-[#58657a] transition-colors hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff] cursor-pointer"
-                >
-                  {pillLabel}
-                </motion.button>
-              )}
-            </AnimatePresence>
+          {/* Center active layer info bar (fixed min-height prevents height jump/flicker) */}
+          <div className="flex min-h-[28px] flex-1 items-center justify-center">
+            {activeCard ? (
+              <div className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs">
+                <span className="font-mono-tech text-[#58657a] dark:text-[#9299aa]">
+                  {activeCard.category}
+                </span>
+                <span className="text-black/25 dark:text-white/25" aria-hidden="true">·</span>
+                <span className="font-semibold text-[#0c1220] dark:text-[#f5f7ff]">
+                  {displayActiveTitle}
+                </span>
+                <span className="font-mono-tech tabular-nums text-[11px] text-[#58657a] dark:text-[#9299aa]">
+                  {(activeIndex ?? 0) + 1}/{cardCount}
+                </span>
+                {onInspectCard && activeCard.kind === "project" && (
+                  <button
+                    type="button"
+                    data-sfx-custom
+                    onClick={() => {
+                      playModal(true);
+                      onInspectCard(activeCard);
+                    }}
+                    className="ml-1 inline-flex items-center gap-1 font-semibold text-[#e62429] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    {inspectLabel}
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ) : pillHref ? (
+              <a
+                href={pillHref}
+                target={/^https?:\/\//i.test(pillHref) ? "_blank" : undefined}
+                rel={/^https?:\/\//i.test(pillHref) ? "noopener noreferrer" : undefined}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#58657a] transition-colors hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff]"
+              >
+                <span>{pillLabel}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                data-sfx-custom
+                onClick={() => stepCard(1)}
+                className="inline-flex items-center text-xs font-medium text-[#58657a] transition-colors hover:text-[#0c1220] dark:text-[#9299aa] dark:hover:text-[#f5f7ff] cursor-pointer"
+              >
+                {pillLabel}
+              </button>
+            )}
           </div>
 
           {/* Right link */}

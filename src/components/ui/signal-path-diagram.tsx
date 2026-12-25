@@ -7,7 +7,7 @@ import {
   useInView,
   useReducedMotion,
 } from "framer-motion";
-import { playPulse } from "../../lib/sfx";
+import { playSignalNote } from "../../lib/sfx";
 import { cn } from "../../lib/utils";
 
 export interface SignalNode {
@@ -218,7 +218,7 @@ export function SignalPathDiagram({
               type="button"
               data-sfx-custom
               onClick={() => {
-                playPulse();
+                playSignalNote(i);
                 onSourceClick?.(s);
                 if (reduce) {
                   setCounts((c) =>

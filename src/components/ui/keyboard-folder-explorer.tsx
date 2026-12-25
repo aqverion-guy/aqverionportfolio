@@ -18,7 +18,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { playFolder, playSelect } from "../../lib/sfx";
+import { playCodeFile, playFolder } from "../../lib/sfx";
 import { cn } from "../../lib/utils";
 
 export interface TreeNode {
@@ -156,7 +156,7 @@ export function KeyboardFolderExplorer({
     setSelected(row.path);
     setFocused(row.path);
     if (row.isFolder) toggle(row.path);
-    else playSelect();
+    else playCodeFile();
     onSelect?.(row.path, row.node);
   };
 
@@ -243,6 +243,7 @@ export function KeyboardFolderExplorer({
 
       <ul
         role="tree"
+        data-lenis-prevent
         aria-label={`${rootLabel} files`}
         onKeyDown={onKeyDown}
         className="flex-1 max-h-[430px] overflow-y-auto p-2.5 text-[13px] [scrollbar-color:#c1cad9_transparent] dark:[scrollbar-color:#2c3550_transparent] [scrollbar-width:thin]"

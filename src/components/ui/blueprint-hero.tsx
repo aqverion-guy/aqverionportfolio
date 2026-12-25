@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, Download, RotateCcw } from "lucide-react";
-import { playReplay } from "../../lib/sfx";
+import { playDownload, playDraftingSweep } from "../../lib/sfx";
 import { cn } from "../../lib/utils";
 
 export interface BlueprintSheet {
@@ -61,11 +62,22 @@ export function BlueprintHero({
 }: BlueprintHeroProps) {
   const [run, setRun] = useState(0);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const centerY = useTransform(scrollYProgress, [0, 1], [0, 64]);
+  const centerOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
+  const blockY = useTransform(scrollYProgress, [0, 1], [0, -24]);
+
   const letters = word.split("");
   const settle = 240 + letters.length * 115 + 420;
 
   return (
     <section
+      ref={heroRef}
       id="top"
       onPointerMove={(e) => {
         if (e.pointerType === "touch") return;
@@ -160,9 +172,10 @@ export function BlueprintHero({
       )}
 
       {/* Main animated blueprint centerpiece */}
-      <div
+      <motion.div
         key={run}
-        className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pt-6"
+        style={reduce ? undefined : { y: centerY, opacity: centerOpacity }}
+        className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pt-6 will-change-transform"
       >
         <p
           className="bp-a mb-6 text-center text-[11px] tracking-[0.22em] text-[#e62429] uppercase sm:mb-8"
@@ -294,7 +307,11 @@ export function BlueprintHero({
           {onSecondaryClick && (
             <button
               type="button"
-              onClick={onSecondaryClick}
+              data-sfx-custom
+              onClick={() => {
+                playDownload();
+                onSecondaryClick();
+              }}
               className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-black/15 bg-white/95 px-5 text-sm font-medium text-[#0c1220] transition-colors hover:border-[#1e6bff] dark:border-white/20 dark:bg-[#10131d]/90 dark:text-[#f5f7ff] dark:hover:border-[#1e6bff] dark:hover:text-white whitespace-nowrap shrink-0"
             >
               <Download className="size-4" />
@@ -306,7 +323,7 @@ export function BlueprintHero({
             type="button"
             data-sfx-custom
             onClick={() => {
-              playReplay();
+              playDraftingSweep();
               setRun((r) => r + 1);
             }}
             className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-black/12 bg-transparent px-4 text-sm font-medium text-[#334155] transition-colors hover:border-black/35 hover:text-[#0c1220] dark:border-white/15 dark:text-[#c5cbe0] dark:hover:border-white/40 dark:hover:text-[#f5f7ff] whitespace-nowrap shrink-0"
@@ -315,10 +332,13 @@ export function BlueprintHero({
             <span>Replay</span>
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Architectural title block in the corner */}
-      <dl className="relative z-10 m-4 ml-auto hidden grid-cols-2 border border-black/15 bg-white/92 text-[10px] tracking-[0.12em] uppercase shadow-sm dark:border-white/20 dark:bg-[#10131d]/90 dark:shadow-none sm:grid md:m-6 md:ml-auto">
+      <motion.dl
+        style={reduce ? undefined : { y: blockY }}
+        className="relative z-10 m-4 ml-auto hidden grid-cols-2 border border-black/15 bg-white/92 text-[10px] tracking-[0.12em] uppercase shadow-sm dark:border-white/20 dark:bg-[#10131d]/90 dark:shadow-none sm:grid md:m-6 md:ml-auto will-change-transform"
+      >
         {Object.entries(sheet).map(([k, v], idx) => (
           <div
             key={k}
@@ -336,7 +356,7 @@ export function BlueprintHero({
             </dd>
           </div>
         ))}
-      </dl>
+      </motion.dl>
     </section>
   );
 }
