@@ -1,6 +1,19 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-background: #07090f;
+  --color-foreground: #f5f7ff;
+  --color-card: #10131d;
+  --color-card-foreground: #f5f7ff;
+  --color-muted: #161b29;
+  --color-muted-foreground: #9299aa;
+  --color-border: rgba(245, 247, 255, 0.1);
+  --color-ring: #1e6bff;
+  --color-crimson: #e62429;
+  --color-electric: #1e6bff;
+}
+
 :root {
   --bg-void: #07090f;
   --bg-surface: #10131d;

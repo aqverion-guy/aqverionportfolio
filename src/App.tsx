@@ -10,6 +10,7 @@ import { ProjectModal, ResumeModal } from './components/Modals';
 import { ProjectSection } from './components/projects/ProjectSection';
 import { TechStack } from './components/skills/TechStack';
 import type { ProjectItem } from './data/projects';
+import { SpideyVoiceProvider } from './hooks/useSpideyVoice';
 
 export default function App() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
@@ -17,9 +18,10 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#07090f] text-[#f5f7ff] relative">
-        <WebCursor />
-        <Navbar onOpenResume={() => setResumeOpen(true)} />
+      <SpideyVoiceProvider>
+        <div className="min-h-screen bg-[#07090f] text-[#f5f7ff] relative">
+          <WebCursor />
+          <Navbar onOpenResume={() => setResumeOpen(true)} />
 
         <main>
           <Hero onOpenResume={() => setResumeOpen(true)} />
@@ -39,7 +41,8 @@ export default function App() {
           open={resumeOpen}
           onClose={() => setResumeOpen(false)}
         />
-      </div>
+        </div>
+      </SpideyVoiceProvider>
     </MotionConfig>
   );
 }

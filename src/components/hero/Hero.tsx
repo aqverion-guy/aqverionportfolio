@@ -1,12 +1,16 @@
-import { lazy, Suspense } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, Download, Mail } from 'lucide-react';
+import { ArrowDown, ArrowRight, Download, Mail, Square, Volume2 } from 'lucide-react';
 import { PROFILE, triggerResumeDownload } from '../../data/experience';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useSpideyVoice } from '../../hooks/useSpideyVoice';
 import { ParallaxSkyline } from '../effects/ParallaxSkyline';
 import { GithubIcon, LinkedinIcon } from '../layout/Icons';
-
-const LazyCityEnvironment = lazy(() => import('./CityEnvironment'));
+import {
+  PARTICLE_AGENT_STATES,
+  ParticleAgent,
+  type ParticleAgentState,
+} from '../ui/particle-agent';
 
 interface HeroProps {
   onOpenResume: () => void;
@@ -42,6 +46,9 @@ function AnimatedLine({ text, delayBase, reduced }: { text: string; delayBase: n
 
 export function Hero({ onOpenResume }: HeroProps) {
   const reduced = useReducedMotion();
+  const [agentState, setAgentState] = useState<ParticleAgentState>('idle');
+  const { isSpeaking, speechLevel, speakTopic, stop } = useSpideyVoice();
+  const effectiveAgentState: ParticleAgentState = isSpeaking ? 'speaking' : agentState;
 
   return (
     <section
@@ -158,25 +165,104 @@ export function Hero({ onOpenResume }: HeroProps) {
             </motion.div>
           </div>
 
-          {/* Right Side — Lazy-loaded 3D Rooftop & Spider-Verse Developer Character */}
+          {/* Right Side — Spider-Man Themed Particle Agent */}
           <div className="lg:col-span-6 flex flex-col">
-            <div className="relative rounded-2xl border border-white/[0.1] bg-[#07090f] overflow-hidden min-h-[420px] sm:min-h-[480px] lg:min-h-[560px]">
-              <Suspense
-                fallback={
-                  <div className="w-full h-[460px] lg:h-[560px] flex flex-col items-center justify-center bg-[#0a0d16] text-center p-6">
-                    <span className="font-display text-2xl font-bold text-[#f5f7ff] mb-2">AS/</span>
-                    <span className="font-mono-tech text-xs text-[#9299aa]">
-                      Loading Spider City rooftop…
-                    </span>
-                  </div>
-                }
+            <div className="relative rounded-2xl border border-white/[0.1] bg-[#07090f] overflow-hidden h-[420px] sm:h-[480px] lg:h-[520px]">
+              {/* Dual Spider-Verse rim ambient glow behind the WebGL particle bust */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(52% 60% at 22% 48%, rgba(230, 36, 41, 0.22) 0%, transparent 72%), radial-gradient(52% 60% at 78% 46%, rgba(30, 107, 255, 0.22) 0%, transparent 72%), radial-gradient(70% 50% at 50% 100%, rgba(16, 19, 29, 0.9) 0%, transparent 70%)',
+                }}
+              />
+              {/* Subtle faint spider-web geometry behind particles */}
+              <svg
+                aria-hidden
+                viewBox="0 0 600 520"
+                className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.07]"
+                fill="none"
+                stroke="#f5f7ff"
+                strokeWidth="0.8"
               >
-                <LazyCityEnvironment />
-              </Suspense>
+                <g transform="translate(300 220)">
+                  <line x1="0" y1="0" x2="0" y2="-320" />
+                  <line x1="0" y1="0" x2="260" y2="-220" />
+                  <line x1="0" y1="0" x2="340" y2="40" />
+                  <line x1="0" y1="0" x2="220" y2="300" />
+                  <line x1="0" y1="0" x2="-220" y2="300" />
+                  <line x1="0" y1="0" x2="-340" y2="40" />
+                  <line x1="0" y1="0" x2="-260" y2="-220" />
+                  <circle r="70" />
+                  <circle r="140" />
+                  <circle r="215" />
+                  <circle r="290" />
+                </g>
+              </svg>
+
+              <ParticleAgent
+                state={effectiveAgentState}
+                level={isSpeaking ? speechLevel : undefined}
+                className="absolute inset-0"
+              />
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-4 text-xs text-[#9299aa]">
-              <span>Move cursor to guide gaze · Hover or click to wave</span>
+            {/* Compact Spider-Man themed state selector placed cleanly below the WebGL canvas */}
+            <div
+              role="radiogroup"
+              aria-label="Particle agent state"
+              className="mt-3 flex flex-wrap items-center gap-1.5"
+            >
+              <button
+                type="button"
+                onClick={() => (isSpeaking ? stop() : speakTopic('intro', false))}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-mono-tech font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                  isSpeaking
+                    ? 'bg-[#e62429] border-[#e62429] text-[#f5f7ff]'
+                    : 'bg-[#1e6bff]/20 border-[#1e6bff]/75 text-[#f5f7ff] hover:bg-[#e62429]/25 hover:border-[#e62429]'
+                }`}
+              >
+                {isSpeaking ? (
+                  <>
+                    <Square className="w-2.5 h-2.5 fill-current" />
+                    Stop Voice
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3 h-3" />
+                    SPIDEY AI
+                  </>
+                )}
+              </button>
+
+              {PARTICLE_AGENT_STATES.map((item) => {
+                const active = effectiveAgentState === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    title={item.note}
+                    onClick={() => {
+                      if (isSpeaking) stop();
+                      setAgentState(item.id);
+                    }}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-mono-tech transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                      active
+                        ? 'bg-[#e62429]/20 border-[#e62429]/80 text-[#f5f7ff]'
+                        : 'bg-[#10131d] border-white/[0.08] text-[#9299aa] hover:border-[#1e6bff]/70 hover:text-[#f5f7ff]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between gap-4 text-xs text-[#9299aa]">
+              <span>Move cursor to guide gaze · Click figure for pulse · Tap SPIDEY AI to hear guide</span>
               <a
                 href="#projects"
                 className="hidden sm:inline-flex items-center gap-1 hover:text-[#f5f7ff] transition-colors whitespace-nowrap shrink-0"
