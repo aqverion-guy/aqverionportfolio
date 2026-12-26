@@ -427,27 +427,45 @@ function Seal() {
   );
 }
 
-/** AS/ monogram with a glowing crimson spider dot. */
-function ASMark() {
+/** Geometric AQVERION stroke wordmark with glowing crimson spider dot. */
+function AqverionMark() {
   return (
     <svg
-      viewBox="0 0 54 28"
+      viewBox="0 0 120 28"
       className="tpf-mark"
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.8"
+      strokeWidth="2.35"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M5 23 11.5 5.5 18 23" />
-      <path d="M7.5 17.5h8" />
-      <path d="M32.5 6.8c-1.1-1.3-2.7-1.9-4.5-1.9-2.8 0-4.7 1.5-4.7 3.7 0 4.9 9.6 3.3 9.6 8.6 0 2.5-2.1 4.3-5 4.3-2.1 0-4-.8-5.2-2.3" />
-      <path d="M38.5 23 44.5 5.5" />
+      {/* A */}
+      <path d="M4 22 10 6 16 22" />
+      <path d="M6.4 17h7.2" />
+      {/* Q */}
+      <path d="M26 6.2a7.8 7.8 0 1 1-.1 0Z" />
+      <path d="M28 18.2 33.5 23.6" />
+      {/* V */}
+      <path d="M36.5 6 42.5 22 48.5 6" />
+      {/* E */}
+      <path d="M52.5 6h8.5" />
+      <path d="M52.5 6v16h8.5" />
+      <path d="M52.5 14h6.8" />
+      {/* R */}
+      <path d="M65.5 22V6h5.8c2.6 0 4.2 1.5 4.2 3.9 0 2.4-1.6 3.9-4.2 3.9h-5.8" />
+      <path d="M70.2 13.8 75.8 22" />
+      {/* I */}
+      <path d="M80 6v16" />
+      {/* O */}
+      <path d="M90.5 6.2a7.8 7.8 0 1 1-.1 0Z" />
+      {/* N */}
+      <path d="M101 22V6l10 16V6" />
+      {/* Crimson Spider-Verse accent dot */}
       <circle
-        cx="47.5"
-        cy="6"
-        r="2.8"
+        cx="115.5"
+        cy="7"
+        r="2.5"
         fill="#e62429"
         stroke="none"
         className="tpf-mark-dot"
@@ -652,7 +670,7 @@ const CSS =
   ".tpf.is-hit .tpf-sheet-g{animation:tpf-hit .32s cubic-bezier(.3,.7,.4,1)}" +
   ".tpf-sheet{fill:var(--tpf-sheet)}.tpf-paper{fill:var(--tpf-paper)}.tpf-rim{fill:var(--tpf-rim)}" +
   ".tpf-ico{width:1.35em;height:1.35em;display:block;max-width:none;flex:none}" +
-  ".tpf-mark{width:4.2em;height:2.2em;display:block;max-width:none;overflow:visible}" +
+  ".tpf-mark{width:8.6em;height:2.05em;display:block;max-width:none;overflow:visible}" +
   ".tpf-seal{width:100%;height:100%;display:block;max-width:none}" +
   ".tpf-z{position:absolute;z-index:2}" +
   ".tpf-ink{color:var(--tpf-on-paper)}" +
@@ -819,8 +837,8 @@ function ActionLink({
 }
 
 export function SpiderWebTearFooter({
-  brand = "AKASH.",
-  name = "Akash Singh",
+  brand = "AQVERION.",
+  name = "Aqverion",
   logo,
   logoHref = "#top",
   socials = [],
@@ -830,7 +848,7 @@ export function SpiderWebTearFooter({
     placeholder: "your@email",
   },
   status = { label: "available for AI & ML roles", href: "#contact" },
-  mark = "AS / 2026",
+  mark = "AQ / 2026",
   timeZone = "Asia/Kolkata",
   timeLabel = "MUM",
   columns = [],
@@ -1316,7 +1334,7 @@ export function SpiderWebTearFooter({
           label={name + ", home"}
           style={H(1)}
         >
-          {logo ?? <ASMark />}
+          {logo ?? <AqverionMark />}
         </ActionLink>
 
         <div className="tpf-h" style={{ ...H(2), position: "relative" }}>

@@ -10,6 +10,7 @@ import { ProjectModal, ResumeModal } from './components/Modals';
 import { ProjectSection } from './components/projects/ProjectSection';
 import { MathToRealLifeSection } from './components/showcase/MathToRealLifeSection';
 import { RedPenAgentSection } from './components/showcase/RedPenAgentSection';
+import { SatelliteSignalSection } from './components/showcase/SatelliteSignalSection';
 import { TechVisualizationsSection } from './components/showcase/TechVisualizationsSection';
 import { TechStack } from './components/skills/TechStack';
 import type { ProjectItem } from './data/projects';
@@ -32,6 +33,7 @@ export default function App() {
             <ProjectSection onSelectProject={setSelectedProject} />
             <MathToRealLifeSection />
             <TechVisualizationsSection />
+            <SatelliteSignalSection />
             <TechStack />
           </main>
 

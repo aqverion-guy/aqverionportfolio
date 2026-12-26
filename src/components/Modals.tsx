@@ -158,7 +158,7 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
               {PROFILE.fullName}
             </h3>
             <p className="text-sm text-[#58657a] dark:text-[#9299aa] mt-1">
-              {PROFILE.eyebrow} · {PROFILE.location} · {PROFILE.email}
+              {PROFILE.company} · {PROFILE.eyebrow} · {PROFILE.location} · {PROFILE.email}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

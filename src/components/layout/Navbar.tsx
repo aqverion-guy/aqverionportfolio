@@ -46,7 +46,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#top"
-          className="font-display text-xl font-extrabold tracking-tight text-[#0c1220] dark:text-[#f5f7ff] whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
+          className="font-display text-xl font-black tracking-tight text-[#0c1220] dark:text-[#f5f7ff] spider-title-edge whitespace-nowrap shrink-0 transition-opacity hover:opacity-85"
         >
           {PROFILE.brand}
         </a>

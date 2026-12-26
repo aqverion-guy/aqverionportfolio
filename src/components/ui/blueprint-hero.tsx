@@ -40,13 +40,13 @@ export interface BlueprintHeroProps {
  * coordinate crosshair tracks the pointer over a layered midnight grid.
  */
 export function BlueprintHero({
-  word = "AKASH",
-  eyebrow = "Data Scientist · AI & ML Engineer",
+  word = "AQVERION",
+  eyebrow = "Aqverion · Data Science, AI & ML Engineering",
   tagline = "Building intelligent AI systems.",
   description = "Python, SQL, automated data pipelines, and agentic AI workflows — engineered to ship beyond the notebook.",
   sheet = {
-    project: "Akash Portfolio",
-    sheet: "AS-101",
+    project: "Aqverion",
+    sheet: "AQ-101",
     stack: "AI / ML / Data",
     location: "Mumbai, IN",
   },
@@ -57,7 +57,7 @@ export function BlueprintHero({
   secondaryLabel = "Download CV",
   onSecondaryClick,
   showHeader = false,
-  company = "AS/",
+  company = "AQVERION",
   className,
 }: BlueprintHeroProps) {
   const [run, setRun] = useState(0);
@@ -187,7 +187,12 @@ export function BlueprintHero({
         <div className="relative">
           <h1
             aria-label={word}
-            className="font-display flex select-none text-[clamp(3.9rem,17.5vw,13.5rem)] leading-[0.82] font-black tracking-[-0.035em] text-[#0c1220] dark:text-[#f5f7ff] spider-title-edge"
+            className={cn(
+              "font-display flex select-none leading-[0.84] font-black tracking-[-0.035em] text-[#0c1220] dark:text-[#f5f7ff] spider-title-edge",
+              letters.length > 6
+                ? "text-[clamp(2.55rem,11.6vw,9.4rem)]"
+                : "text-[clamp(3.9rem,17.5vw,13.5rem)]",
+            )}
           >
             {letters.map((l, i) => (
               <span

@@ -10,7 +10,8 @@ export interface TimelineEntry {
 }
 
 export const PROFILE = {
-  brand: 'AS/',
+  brand: 'AQVERION',
+  company: 'Aqverion',
   fullName: 'Akash Singh',
   eyebrow: 'DATA SCIENTIST / AI & DATA ENGINEER',
   email: 'rajputakash1656@gmail.com',
@@ -25,8 +26,8 @@ export const TIMELINE: TimelineEntry[] = [
   {
     id: 'freelance',
     date: '2023 – Present',
-    organization: 'Freelance',
-    role: 'Data Science & ML Developer',
+    organization: 'Aqverion',
+    role: 'Founder · Data Science & ML Engineer',
     location: 'Mumbai, India',
     description:
       'Designing and shipping applied AI, NLP, and data engineering systems with production-minded architecture.',
@@ -71,7 +72,7 @@ export function buildResumeText(): string {
     'CGPA: 8.50 · Grade A',
     '',
     'EXPERIENCE',
-    'Freelance — Data Science & ML Developer (2023 – Present | Mumbai, India)',
+    'Aqverion — Founder · Data Science & ML Engineer (2023 – Present | Mumbai, India)',
     '- Built and deployed NLP chatbot with real-time intent classification',
     '- Developed end-to-end ML pipeline for predictive analytics',
     '- Created Stock Talks — live stock analysis & trading platform',

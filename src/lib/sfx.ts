@@ -181,13 +181,9 @@ export function playPenScratch(): void {
   tone(820, 460, 0.045, 0.022, "triangle", 0.075);
 }
 
-/** Tuned neural state audio signature for ParticleAgent states. */
+/** Tuned neural state audio signature for ParticleAgent actions. */
 export function playAgentState(state: string): void {
   switch (state) {
-    case "working":
-      tone(340, 680, 0.09, 0.042, "triangle");
-      tone(680, 920, 0.08, 0.024, "sine", 0.045);
-      break;
     case "listening":
       tone(440, 587, 0.12, 0.036, "sine");
       tone(880, 880, 0.09, 0.018, "sine", 0.04);
@@ -196,10 +192,67 @@ export function playAgentState(state: string): void {
       tone(392, 415, 0.08, 0.034, "sine");
       tone(587, 622, 0.11, 0.028, "sine", 0.065);
       break;
+    case "voice":
+    case "speaking":
+      tone(360, 520, 0.08, 0.034, "triangle");
+      tone(520, 440, 0.09, 0.024, "sine", 0.05);
+      break;
+    case "research":
+    case "review":
+    case "analyse":
+      noiseBurst(0.035, 0.022, 2600, 0, 1.8);
+      tone(520, 680, 0.08, 0.03, "sine", 0.015);
+      break;
+    case "reading":
+      noiseBurst(0.045, 0.024, 1900, 0, 1.5);
+      tone(420, 480, 0.075, 0.022, "triangle", 0.02);
+      break;
+    case "streaming":
+    case "executing":
+      noiseBurst(0.02, 0.028, 3200, 0, 2.2);
+      tone(640, 720, 0.035, 0.022, "square", 0.01);
+      noiseBurst(0.02, 0.024, 2800, 0.045, 2.0);
+      break;
+    case "error":
+      tone(290, 180, 0.14, 0.042, "sawtooth");
+      tone(220, 150, 0.14, 0.032, "square", 0.05);
+      break;
+    case "asleep":
+      tone(392, 246, 0.18, 0.028, "sine");
+      break;
+    case "greeting":
+      tone(494, 659, 0.09, 0.034, "sine");
+      tone(659, 784, 0.11, 0.03, "sine", 0.06);
+      break;
+    case "excited":
+      tone(523, 784, 0.08, 0.038, "triangle");
+      tone(784, 1046, 0.12, 0.034, "sine", 0.05);
+      break;
     case "success":
       tone(523, 523, 0.07, 0.036, "sine");
       tone(659, 659, 0.07, 0.036, "sine", 0.045);
       tone(784, 1046, 0.14, 0.04, "sine", 0.09);
+      break;
+    case "uploading":
+      tone(340, 760, 0.14, 0.036, "sine");
+      tone(680, 1120, 0.12, 0.022, "triangle", 0.05);
+      break;
+    case "downloading":
+      tone(780, 360, 0.14, 0.036, "sine");
+      tone(440, 290, 0.1, 0.024, "triangle", 0.06);
+      break;
+    case "connecting":
+      tone(440, 660, 0.07, 0.03, "sine");
+      tone(660, 880, 0.09, 0.028, "sine", 0.06);
+      tone(880, 660, 0.08, 0.022, "sine", 0.12);
+      break;
+    case "waking":
+      tone(294, 440, 0.16, 0.03, "sine");
+      tone(440, 659, 0.16, 0.028, "sine", 0.09);
+      break;
+    case "working":
+      tone(340, 680, 0.09, 0.042, "triangle");
+      tone(680, 920, 0.08, 0.024, "sine", 0.045);
       break;
     case "idle":
     default:

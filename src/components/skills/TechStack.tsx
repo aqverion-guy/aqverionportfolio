@@ -289,7 +289,7 @@ export function TechStack() {
           {/* Left: Interactive Keyboard Folder Explorer */}
           <div className="lg:col-span-4 flex">
             <KeyboardFolderExplorer
-              rootLabel="akash-ai-stack"
+              rootLabel="aqverion-ai-stack"
               nodes={SKILL_TREE_NODES}
               defaultExpanded={['ai-ml', 'data-engineering', 'infrastructure']}
               defaultSelected="ai-ml/python.py"

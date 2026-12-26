@@ -179,12 +179,21 @@ const EYE = {
   x: 0.15,
   y: BUST_LIFT + 0.47,
   halfWidth: 0.066,
-  halfHeight: 0.02,
+  halfHeight: 0.026,
+  cant: 0.012,
 };
 
-function buildEyes(count: number): Shape {
+interface EyeShapeData extends Shape {
+  uv: Float32Array;
+}
+
+function buildEyes(count: number): EyeShapeData {
   const rand = mulberry(83);
-  return collect(count, (i) => {
+  const pos = new Float32Array(count * 3);
+  const nor = new Float32Array(count * 3);
+  const uv = new Float32Array(count * 4);
+
+  for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? 1 : -1;
 
     let u = 0;
@@ -192,18 +201,28 @@ function buildEyes(count: number): Shape {
     do {
       u = rand() * 2 - 1;
       v = rand() * 2 - 1;
-    } while (Math.abs(v) > (1 - u * u) ** 0.7);
+    } while (u * u + v * v > 1);
+
+    const env = Math.sqrt(Math.max(0, 1 - u * u));
+    const upperEnv = env * (1 + 0.14 * u);
+    const lowerEnv = env * (1 - 0.08 * u);
+    const tV = (v / Math.max(0.02, env)) * 0.5 + 0.5;
+    const shapedV = lowerEnv * -1 + (upperEnv - lowerEnv * -1) * tV;
 
     const x = side * (EYE.x + u * EYE.halfWidth);
-    const y = EYE.y + v * EYE.halfHeight + 0.012 * u;
+    const y = EYE.y + shapedV * EYE.halfHeight + EYE.cant * u;
 
     const { rx, rz, cz, n } = section(y - BUST_LIFT);
     const fx = Math.min(0.999, Math.abs(x) / rx);
     const depth = (1 - fx ** n) ** (1 / n);
-    const z = cz + rz * depth + 0.006;
+    const z = cz + rz * depth + 0.007;
 
-    return [[x, y, z], normalize([x / (rx * rx), 0, (rz * depth) / (rz * rz)])];
-  });
+    pos.set([x, y, z], i * 3);
+    nor.set(normalize([x / (rx * rx), 0, (rz * depth) / (rz * rz)]), i * 3);
+    uv.set([u, v, side, Math.hypot(u, v)], i * 4);
+  }
+
+  return { pos, nor, uv };
 }
 
 /* ───────────────────────────── Engine ───────────────────────────── */
@@ -221,7 +240,15 @@ type FigureState =
   | "speaking"
   | "error"
   | "asleep"
-  | "streaming";
+  | "streaming"
+  | "greeting"
+  | "excited"
+  | "success"
+  | "uploading"
+  | "downloading"
+  | "executing"
+  | "connecting"
+  | "waking";
 
 const HUG_CUT = -0.72;
 const HUG_GAIN = 1;
@@ -232,6 +259,7 @@ attribute vec3 aNor;
 attribute vec3 aSeed;
 attribute float aKind;
 attribute vec3 aArm;
+attribute vec4 aEye;
 
 uniform vec2 uCenter;
 uniform vec2 uScale;
@@ -239,6 +267,7 @@ uniform float uSize;
 uniform float uTime;
 
 uniform vec2 uBody;
+uniform vec3 uBodyShift;
 uniform vec2 uHead;
 uniform float uRoll;
 uniform vec3 uPointer;
@@ -259,6 +288,14 @@ uniform float uSleep;
 uniform float uShed;
 uniform float uLevel;
 uniform vec2 uMouth;
+
+// Expressive 3D eye lens uniforms
+uniform vec2 uEyeLookL;
+uniform vec2 uEyeLookR;
+uniform vec4 uEyeShapeL; // (widthScale, topScale, botScale, blink)
+uniform vec4 uEyeShapeR; // (widthScale, topScale, botScale, blink)
+uniform vec2 uEyeTilt;   // (browTiltL, browTiltR): + focused, - arched
+uniform float uEyeOpen;  // overall wakefulness 0..1
 
 uniform vec4 uArmA0;
 uniform vec4 uArmA1;
@@ -287,6 +324,7 @@ const float HUG_SINK = 0.3;
 uniform float uHugGain;
 const vec2 EYE = vec2(${EYE.x.toFixed(3)}, ${EYE.y.toFixed(3)});
 const vec2 EYE_HALF = vec2(${EYE.halfWidth.toFixed(3)}, ${EYE.halfHeight.toFixed(3)});
+const float EYE_CANT = ${EYE.cant.toFixed(3)};
 
 // Spider-Verse palette
 const vec3 SPIDER_CRIMSON = vec3(0.902, 0.141, 0.161);   // #E62429
@@ -406,43 +444,112 @@ void main() {
   glow += uVoice * (spread * (1.1 + uLevel * 1.5) + entry * (0.4 + uLevel * 0.9));
   lift += uVoice * spread * uLevel * 0.08;
 
-  // READING (eyes)
-  float blinkAt = fract(uTime * 0.23);
-  float shut = smoothstep(0.0, 0.03, blinkAt) * (1.0 - smoothstep(0.03, 0.09, blinkAt));
-  float open = uEyes * (1.0 - 0.93 * shut);
-  float stop = floor(fract(uTime * 0.42) * 5.0) / 4.0;
-  float gaze = (stop - 0.5) * 0.05 * uEyes;
+  // EXPRESSIVE 3D EYES & SPIDER-VERSE LENS MORPHING
   vec3 home = aPos;
-  if (isEye > 0.5) {
-    home.y = EYE.y + (home.y - EYE.y) * open;
-    home.x += gaze;
-  }
-  float eyeSide = sign(aPos.x - gaze + 0.0001);
-  vec2 fromEye = vec2(abs(aPos.x - gaze) - EYE.x, aPos.y - EYE.y);
-  vec2 eyeSq = EYE_HALF * EYE_HALF;
-  float halo = exp(-(fromEye.x * fromEye.x / (3.2 * eyeSq.x) + fromEye.y * fromEye.y / (10.0 * eyeSq.y)));
-  float drawn = open * exp(-(fromEye.x * fromEye.x / (2.0 * eyeSq.x) + fromEye.y * fromEye.y / (4.4 * eyeSq.y))) * front * head * surface;
-  float lineX = clamp(fromEye.x, -EYE_HALF.x * 0.8, EYE_HALF.x * 0.8);
-  float outer = smoothstep(EYE.x - 1.7 * EYE_HALF.x, EYE.x - 0.9 * EYE_HALF.x, abs(aPos.x - gaze));
-  float bridge = exp(-(aPos.x * aPos.x / (0.5 * EYE.x * EYE.x) + fromEye.y * fromEye.y / (14.0 * eyeSq.y)));
-  home.x += eyeSide * (lineX - fromEye.x) * drawn * 0.55 * outer;
-  home.y -= fromEye.y * drawn * 0.55 * outer;
-  glow += drawn * 0.7 + open * (halo * 0.45 + bridge * 0.22) * front * head * surface;
-  lift -= open * halo * outer * front * head * 0.03;
-  vec2 inEye = vec2(abs(aPos.x) - EYE.x, aPos.y - EYE.y) / EYE_HALF;
-  float core = exp(-(inEye.x * inEye.x * 1.1 + inEye.y * inEye.y * 2.6));
+  float eyeVis = uEyeOpen;
+  float eyeCore = 1.0;
+  float socketShade = 1.0;
 
-  // SPEAKING
+  if (isEye > 0.5) {
+    float eu = aEye.x;
+    float ev = aEye.y;
+    float eSide = aEye.z;
+    float isRightEye = step(0.0, eSide);
+
+    vec2 eLook = mix(uEyeLookL, uEyeLookR, isRightEye);
+    vec4 eShape = mix(uEyeShapeL, uEyeShapeR, isRightEye);
+    float eTilt = mix(uEyeTilt.x, uEyeTilt.y, isRightEye);
+
+    float env = sqrt(max(0.0004, 1.0 - eu * eu));
+    float tV = clamp(ev / max(0.02, env), -1.0, 1.0) * 0.5 + 0.5;
+
+    // Rest reference position so initial particle assembly & click bursts stay exact
+    float restTop = env * (1.0 + 0.14 * eu);
+    float restBot = env * (1.0 - 0.08 * eu);
+    float restV = mix(-restBot, restTop, tV);
+    float restX = eSide * (EYE.x + eu * EYE_HALF.x);
+    float restY = EYE.y + restV * EYE_HALF.y + EYE_CANT * eu;
+    float tRest = clamp((restY - CHIN - 0.5) * 2.0, -0.92, 0.92);
+    float cRest = sqrt(max(0.001, 1.0 - tRest * tRest));
+    float rxRest = 0.37 * cRest * (1.0 + 0.3 * tRest);
+    float rzRest = 0.42 * cRest * (1.0 + 0.2 * tRest);
+    float fxRest = min(0.999, abs(restX) / max(0.05, rxRest));
+    float depthRest = sqrt(max(0.0, 1.0 - fxRest * fxRest));
+    vec3 restPos = vec3(restX, restY, 0.04 + rzRest * depthRest + 0.007);
+
+    // Animated morph shape: widthScale (.x), topScale (.y), botScale (.z), blink (.w)
+    float taper = max(0.0, 0.5 - 0.5 * eu);
+    float topShape = restTop * eShape.y * mix(1.0, 0.65 + 0.48 * (eu * 0.5 + 0.5), clamp(eTilt, 0.0, 1.0));
+    topShape *= 1.0 + max(0.0, -eTilt) * 0.26 * (1.0 - taper * 0.6);
+    float botShape = restBot * eShape.z;
+
+    // Anatomical blink: upper eyelid sweeps down faster to meet lower lid crease
+    float crease = -0.22 * env;
+    float blink = clamp(eShape.w, 0.0, 1.0);
+    float upperEdge = mix(topShape, crease + 0.035 * env, blink);
+    float lowerEdge = mix(-botShape, crease - 0.035 * env, blink);
+    float shapedV = mix(lowerEdge, upperEdge, tV);
+
+    // Project animated eye particles onto curved 3D head mask geometry
+    float cantShift = EYE_CANT * eu * (1.0 + 0.42 * clamp(eTilt, 0.0, 1.0) - 0.35 * clamp(-eTilt, 0.0, 1.0));
+    float mx = eSide * (EYE.x + eu * EYE_HALF.x * eShape.x) + eLook.x;
+    float my = EYE.y + shapedV * EYE_HALF.y + cantShift + eLook.y;
+
+    float tHead = clamp((my - CHIN - 0.5) * 2.0, -0.92, 0.92);
+    float cHead = sqrt(max(0.001, 1.0 - tHead * tHead));
+    float rxHead = 0.37 * cHead * (1.0 + 0.3 * tHead);
+    float rzHead = 0.42 * cHead * (1.0 + 0.2 * tHead);
+    float fxHead = clamp(abs(mx) / max(0.05, rxHead), 0.0, 0.992);
+    float depthHead = sqrt(max(0.0001, 1.0 - fxHead * fxHead));
+    float mz = 0.04 + rzHead * depthHead + 0.008;
+
+    home = vec3(mx, my, mz) + (aPos - restPos);
+    n0 = normalize(vec3(
+      mx / max(0.01, rxHead * rxHead),
+      tHead * 0.22,
+      depthHead / max(0.01, rzHead)
+    ));
+
+    // Crisp Spider-Verse lens shading: bright core with sculpted rim contrast
+    float rad2 = clamp(eu * eu * 0.65 + ev * ev * 0.85, 0.0, 1.0);
+    float blinkBright = 1.0 - 0.45 * blink;
+    eyeCore = mix(1.0, 0.72, pow(max(rad2, 0.0001), 1.45)) * blinkBright * mix(0.26, 1.0, eyeVis);
+  } else if (surface > 0.5 && front * head > 0.01) {
+    // Subtle dark Spider-Man mask lens frame & indented eye socket on bust
+    float isRightSurf = step(0.0, aPos.x);
+    vec2 sLook = mix(uEyeLookL, uEyeLookR, isRightSurf);
+    vec4 sShape = mix(uEyeShapeL, uEyeShapeR, isRightSurf);
+    float surfSide = isRightSurf * 2.0 - 1.0;
+
+    float ctrX = surfSide * EYE.x + sLook.x;
+    float ctrY = EYE.y + sLook.y;
+    float uSurf = (aPos.x - ctrX) * surfSide / max(0.02, EYE_HALF.x * sShape.x);
+    float vScale = mix(sShape.z, sShape.y, step(0.0, aPos.y - ctrY));
+    float vSurf = (aPos.y - (ctrY + EYE_CANT * clamp(uSurf, -1.0, 1.0))) / max(0.01, EYE_HALF.y * vScale);
+
+    float dist = sqrt(uSurf * uSurf + vSurf * vSurf);
+    float dRim = dist - 1.06;
+    float socketFrame = exp(-(dRim * dRim) * 6.5) * (1.0 - sShape.w * 0.65);
+    float socketBowl = exp(-dist * dist * 0.85);
+    float activeMask = front * head * eyeVis;
+
+    lift -= activeMask * socketBowl * 0.016;
+    socketShade = 1.0 - 0.64 * activeMask * socketFrame;
+    glow += uEyes * activeMask * socketFrame * 0.24;
+  }
+
+  // SPEAKING & VOICE MOUTH
   float spoken = step(0.0, uMouth.x);
   float babble = abs(sin(uTime * 7.0) * sin(uTime * 2.3 + 1.0)) * (0.6 + 0.4 * sin(uTime * 13.0));
-  float mouthHalf = mix(0.21, 0.085 * mix(1.0, uMouth.y, 0.35), spoken);
+  float mouthHalf = mix(0.21, 0.095 * mix(1.0, uMouth.y, 0.42), spoken);
   float mouthX = aPos.x / mouthHalf;
   float lips = max(0.0, 1.0 - abs(mouthX));
   float waveform = (0.01 + 0.075 * babble * abs(sin(aPos.x * 46.0 + uTime * 9.0))) * lips;
-  float slit = (0.005 + 0.024 * max(uMouth.x, 0.0)) * max(0.0, 1.0 - mouthX * mouthX);
+  float slit = (0.004 + 0.026 * max(uMouth.x, 0.0)) * max(0.0, 1.0 - mouthX * mouthX);
   float wave = mix(waveform, slit, spoken);
   float mouthY = abs(aPos.y - (CHIN + 0.3));
-  glow += uSpeak * step(mouthY, wave) * front * surface * mix(1.3, 0.6, spoken);
+  float mouthStrength = max(uSpeak, step(0.01, uMouth.x) * 0.92);
+  glow += mouthStrength * step(mouthY, wave) * front * surface * mix(1.3, 0.85, spoken);
 
   // ERROR (Spider-Verse glitch slices)
   float slice = floor(aPos.y * 16.0);
@@ -519,7 +626,7 @@ void main() {
   vec4 armB = mix(uArmB0, uArmB1, side);
   vec4 armC = mix(uArmC0, uArmC1, side);
   vec4 armR = mix(uRect0, uRect1, side);
-  vec2 shoulder = turn(vec3(sx * 0.8, CHIN - 0.66, 0.0), uBody).xy;
+  vec2 shoulder = turn(vec3(sx * 0.8, CHIN - 0.66, 0.0), uBody).xy + uBodyShift.xy;
   vec2 restHand = shoulder + vec2(sx * 0.12, -1.1);
   vec2 hand = mix(restHand, armA.xy, armA.z);
   vec2 limb = hand - shoulder;
@@ -568,10 +675,10 @@ void main() {
   float sr = sin(uRoll * bend);
   p = vec3(cr * p.x - sr * p.y, sr * p.x + cr * p.y, p.z) + pivot;
   n = vec3(cr * n.x - sr * n.y, sr * n.x + cr * n.y, n.z);
-  p = turn(p, uBody);
+  p = turn(p, uBody) + uBodyShift;
   n = turn(n, uBody);
 
-  vec3 limbP = mix(tubeP + vec3(drift.xy * 0.004, 0.0), vec3(extP, knot.z * (1.0 - max(lineW, ringW))), isHand) + aPos;
+  vec3 limbP = mix(tubeP + vec3(drift.xy * 0.004, 0.0), vec3(extP, knot.z * (1.0 - max(lineW, ringW))), isHand) + vec3(0.0, 0.0, uBodyShift.z) + aPos;
   p = mix(p, limbP, isLimb);
   n = mix(n, mix(tubeN, knotDir, isHand), isLimb);
 
@@ -617,9 +724,9 @@ void main() {
   hugP = mix(hugP, scanP, scanW);
   screen = mix(screen, hugP, hugW);
 
-  // POINTER parting
+  // POINTER parting (preserve crisp 3D eye lenses when hovering near face)
   vec2 away = screen - uPointer.xy;
-  float near = exp(-dot(away, away) * 14.0) * uPointer.z * (1.0 - isLimb);
+  float near = exp(-dot(away, away) * 14.0) * uPointer.z * (1.0 - isLimb) * (1.0 - isEye * 0.92);
   screen += normalize(away + 0.0001) * near * 0.09;
 
   gl_Position = vec4(uCenter + screen * uScale, 0.0, 1.0);
@@ -633,13 +740,13 @@ void main() {
   float bounce = max(dot(n, normalize(vec3(0.0, -0.85, 0.5))), 0.0);
   float light = 0.08 + 0.48 * key * key + 0.34 * blueKey * blueKey + 1.18 * rim + 0.72 * pow(bounce, 3.0);
   light *= 1.0 - 0.28 * max(max(uGrid, uRows), max(uBars, max(uThink, max(uVoice, uEyes))));
-  light += glow + near * 0.48;
-  light = mix(light, 0.92 * open * core, isEye);
+  light = max(0.02, (light + glow + near * 0.48) * socketShade);
+  light = mix(light, 0.94 * eyeCore * (0.85 + 0.15 * clamp(facing, 0.0, 1.0)), isEye);
   light *= mix(1.0, 0.3 + 0.14 * sin(uTime * 1.2), uSleep);
   light *= fade;
   light *= mix(0.1, 1.0, smoothstep(-0.2, 0.15, facing));
 
-  float hemY = mix(aPos.y, mix(tubeP.y, hand.y, isHand), isLimb);
+  float hemY = mix(aPos.y, mix(tubeP.y, hand.y, isHand) - uBodyShift.y, isLimb);
   float hem = smoothstep(-1.0, -0.3, hemY);
   hem = mix(hem, smoothstep(-0.92, -0.62, hemY), uRows);
   float heldDepth = (HUG_CUT - p.y) / HUG_SINK;
@@ -703,6 +810,8 @@ void main() {
   vColor = baseColor;
 
   float bodySize = max(1.0, uSize * (0.8 + 0.7 * light) * persp * (0.75 + 0.5 * aSeed.y) * (1.0 + isRing * (1.0 + 3.0 * isDisc)));
+  float eyeSize = max(1.25, uSize * (0.95 + 0.45 * light) * persp * (0.85 + 0.3 * aSeed.y));
+  bodySize = mix(bodySize, eyeSize, isEye);
   float fxSize = uDpr * (1.0 + 0.8 * aSeed.y);
   gl_PointSize = mix(bodySize, max(bodySize, fxSize), isHand * max(max(lineW, ringW), dusty));
   gl_PointSize = mix(gl_PointSize, fxSize, hugW);
@@ -742,16 +851,734 @@ type PatternState = keyof typeof PATTERNS;
 const POSE: Partial<
   Record<FigureState, { yaw: number; pitch: number; roll: number; follow: number }>
 > = {
-  listening: { yaw: 0, pitch: 0.16, roll: 0, follow: 0.5 },
-  thinking: { yaw: 0.34, pitch: -0.16, roll: 0, follow: 0.15 },
-  voice: { yaw: 0, pitch: 0.05, roll: 0.12, follow: 0.2 },
-  reading: { yaw: 0, pitch: 0.1, roll: 0, follow: 0.45 },
+  listening: { yaw: 0.06, pitch: 0.14, roll: 0.05, follow: 0.65 },
+  thinking: { yaw: 0.28, pitch: -0.18, roll: 0.12, follow: 0.2 },
+  voice: { yaw: 0, pitch: 0.04, roll: 0.06, follow: 0.35 },
+  reading: { yaw: 0, pitch: 0.16, roll: 0, follow: 0.35 },
+  research: { yaw: 0, pitch: 0.06, roll: -0.04, follow: 0.45 },
+  review: { yaw: 0, pitch: 0.1, roll: 0, follow: 0.35 },
+  analyse: { yaw: -0.08, pitch: 0.06, roll: 0.03, follow: 0.4 },
+  speaking: { yaw: 0, pitch: -0.02, roll: 0, follow: 0.55 },
   halo: { yaw: 0, pitch: -0.06, roll: 0, follow: 0.6 },
-  error: { yaw: 0, pitch: 0.04, roll: -0.1, follow: 0.3 },
-  asleep: { yaw: 0, pitch: 0.34, roll: 0.1, follow: 0 },
-  streaming: { yaw: 0.25, pitch: -0.04, roll: 0, follow: 0.3 },
+  error: { yaw: -0.1, pitch: 0.08, roll: -0.22, follow: 0.2 },
+  asleep: { yaw: 0.08, pitch: 0.38, roll: 0.14, follow: 0 },
+  streaming: { yaw: 0, pitch: 0.12, roll: 0, follow: 0.25 },
+  greeting: { yaw: 0.06, pitch: -0.02, roll: -0.06, follow: 0.7 },
+  excited: { yaw: 0, pitch: -0.1, roll: 0, follow: 0.5 },
+  success: { yaw: 0.04, pitch: 0.04, roll: 0.03, follow: 0.65 },
+  uploading: { yaw: 0.16, pitch: -0.12, roll: -0.04, follow: 0.3 },
+  downloading: { yaw: 0.08, pitch: -0.06, roll: 0.04, follow: 0.35 },
+  executing: { yaw: 0, pitch: 0.14, roll: 0, follow: 0.25 },
+  connecting: { yaw: 0, pitch: 0.02, roll: 0.04, follow: 0.35 },
+  waking: { yaw: 0, pitch: 0.04, roll: 0, follow: 0.4 },
 };
 const REST = { yaw: 0, pitch: 0, roll: 0, follow: 1 };
+
+interface ActionRigPose {
+  bodyYaw: number;
+  bodyPitch: number;
+  bodyShiftX: number;
+  bodyShiftY: number;
+  bodyShiftZ: number;
+  headYaw: number;
+  headPitch: number;
+  headRoll: number;
+  mouthOpen: number;
+  mouthWide: number;
+  eyeX: number;
+  eyeY: number;
+  eyeBlend: number;
+  focus: number;
+  surprise: number;
+  suspicion: number;
+  wake: number;
+  rReach: number;
+  rHx: number;
+  rHy: number;
+  rBend: number;
+  rEx: number;
+  rEy: number;
+  rLine: number;
+  rRing: number;
+  rRectL: number;
+  rRectT: number;
+  rRectR: number;
+  rRectB: number;
+  rDust: number;
+  lReach: number;
+  lHx: number;
+  lHy: number;
+  lBend: number;
+  lEx: number;
+  lEy: number;
+  lLine: number;
+  lRing: number;
+  lRectL: number;
+  lRectT: number;
+  lRectR: number;
+  lRectB: number;
+  lDust: number;
+}
+
+function createZeroPose(): ActionRigPose {
+  return {
+    bodyYaw: 0,
+    bodyPitch: 0,
+    bodyShiftX: 0,
+    bodyShiftY: 0,
+    bodyShiftZ: 0,
+    headYaw: 0,
+    headPitch: 0,
+    headRoll: 0,
+    mouthOpen: -1,
+    mouthWide: 1,
+    eyeX: 0,
+    eyeY: 0,
+    eyeBlend: 0,
+    focus: 0,
+    surprise: 0,
+    suspicion: 0,
+    wake: 1,
+    rReach: 0,
+    rHx: 0.92,
+    rHy: -1.7,
+    rBend: 0.06,
+    rEx: 0.92,
+    rEy: -1.7,
+    rLine: 0,
+    rRing: 0,
+    rRectL: 0,
+    rRectT: 0,
+    rRectR: 0,
+    rRectB: 0,
+    rDust: 0,
+    lReach: 0,
+    lHx: -0.92,
+    lHy: -1.7,
+    lBend: 0.06,
+    lEx: -0.92,
+    lEy: -1.7,
+    lLine: 0,
+    lRing: 0,
+    lRectL: 0,
+    lRectT: 0,
+    lRectR: 0,
+    lRectB: 0,
+    lDust: 0,
+  };
+}
+
+function resetPose(p: ActionRigPose) {
+  p.bodyYaw = 0;
+  p.bodyPitch = 0;
+  p.bodyShiftX = 0;
+  p.bodyShiftY = 0;
+  p.bodyShiftZ = 0;
+  p.headYaw = 0;
+  p.headPitch = 0;
+  p.headRoll = 0;
+  p.mouthOpen = -1;
+  p.mouthWide = 1;
+  p.eyeX = 0;
+  p.eyeY = 0;
+  p.eyeBlend = 0;
+  p.focus = 0;
+  p.surprise = 0;
+  p.suspicion = 0;
+  p.wake = 1;
+  p.rReach = 0;
+  p.rHx = 0.92;
+  p.rHy = -1.7;
+  p.rBend = 0.06;
+  p.rEx = 0.92;
+  p.rEy = -1.7;
+  p.rLine = 0;
+  p.rRing = 0;
+  p.rRectL = 0;
+  p.rRectT = 0;
+  p.rRectR = 0;
+  p.rRectB = 0;
+  p.rDust = 0;
+  p.lReach = 0;
+  p.lHx = -0.92;
+  p.lHy = -1.7;
+  p.lBend = 0.06;
+  p.lEx = -0.92;
+  p.lEy = -1.7;
+  p.lLine = 0;
+  p.lRing = 0;
+  p.lRectL = 0;
+  p.lRectT = 0;
+  p.lRectR = 0;
+  p.lRectB = 0;
+  p.lDust = 0;
+}
+
+function computeActionPose(
+  out: ActionRigPose,
+  state: FigureState,
+  t: number,
+  sinceState: number,
+  loud: number,
+) {
+  resetPose(out);
+  const breathe = Math.sin(t * 1.35);
+
+  switch (state) {
+    case "idle": {
+      out.bodyShiftY = breathe * 0.014;
+      out.bodyPitch = breathe * 0.012;
+      break;
+    }
+
+    case "listening": {
+      // Turn head slightly, lean forward, cup viewer-right hand near ear
+      out.bodyShiftY = -0.02 + breathe * 0.01;
+      out.bodyShiftZ = 0.16;
+      out.bodyYaw = -0.06;
+      out.bodyPitch = 0.08;
+      out.headYaw = 0.04 * Math.sin(t * 1.1);
+      out.headPitch = 0.03 * Math.sin(t * 1.8);
+      out.headRoll = 0.04;
+      out.surprise = 0.3;
+      out.rReach = 1;
+      out.rHx = 0.48 + 0.02 * Math.sin(t * 1.7);
+      out.rHy = 0.46 + 0.02 * Math.cos(t * 1.5);
+      out.rBend = -0.34;
+      out.rDust = 0.18;
+      out.lReach = 0.25;
+      out.lHx = -0.78;
+      out.lHy = -1.2;
+      out.lBend = 0.12;
+      break;
+    }
+
+    case "thinking": {
+      // Hand under chin, other arm supporting lower torso, eyes upward, gentle tilt
+      out.bodyShiftY = breathe * 0.012;
+      out.bodyYaw = 0.08;
+      out.bodyPitch = -0.03;
+      out.headYaw = 0.05 * Math.sin(t * 0.85);
+      out.headPitch = -0.04 * Math.cos(t * 0.7);
+      out.headRoll = 0.04 * Math.sin(t * 0.9);
+      out.eyeX = 0.48 + 0.12 * Math.sin(t * 1.2);
+      out.eyeY = 0.5 + 0.08 * Math.cos(t * 0.9);
+      out.eyeBlend = 0.85;
+      out.suspicion = 0.88;
+      out.rReach = 1;
+      out.rHx = 0.08 + 0.02 * Math.sin(t * 1.3);
+      out.rHy = -0.02 + 0.015 * Math.cos(t * 1.6);
+      out.rBend = -0.38;
+      out.lReach = 0.82;
+      out.lHx = -0.22;
+      out.lHy = -0.58;
+      out.lBend = 0.28;
+      break;
+    }
+
+    case "voice": {
+      // Prepare to speak, animated mouth, subtle expressive hand gestures
+      const talk = clamp(loud * 1.35 + 0.18 * (0.5 + 0.5 * Math.sin(t * 5.2)), 0, 1);
+      out.bodyShiftY = 0.01 + breathe * 0.012;
+      out.bodyShiftZ = 0.06;
+      out.mouthOpen = clamp(0.12 + loud * 0.85, 0, 1);
+      out.mouthWide = 0.92 + 0.35 * loud;
+      out.surprise = 0.14 + loud * 0.45;
+      out.headPitch = -0.03 * talk;
+      out.rReach = 0.92;
+      out.rHx = 0.52 + 0.1 * Math.sin(t * 3.1);
+      out.rHy = -0.38 + 0.14 * talk + 0.06 * Math.sin(t * 4.2);
+      out.rBend = 0.26;
+      out.lReach = 0.92;
+      out.lHx = -0.52 - 0.08 * Math.cos(t * 2.8);
+      out.lHy = -0.4 + 0.12 * talk + 0.05 * Math.cos(t * 3.7);
+      out.lBend = 0.26;
+      break;
+    }
+
+    case "research": {
+      // Virtual magnifying glass scanning floating info panels
+      const scanX = 0.34 + 0.26 * Math.sin(t * 1.35);
+      const scanY = 0.18 + 0.18 * Math.sin(t * 2.1);
+      out.bodyShiftY = breathe * 0.012;
+      out.bodyShiftZ = 0.08;
+      out.headYaw = 0.22 * Math.sin(t * 1.35);
+      out.headPitch = -0.08 * Math.sin(t * 2.1);
+      out.eyeX = 0.5 * Math.sin(t * 1.35);
+      out.eyeY = 0.3 * Math.sin(t * 2.1);
+      out.eyeBlend = 0.75;
+      out.focus = 0.72;
+      // Right hand holds magnifying lens handle projecting circular lens ring
+      out.rReach = 1;
+      out.rHx = scanX - 0.06;
+      out.rHy = scanY - 0.24;
+      out.rBend = -0.3;
+      out.rEx = scanX;
+      out.rEy = scanY;
+      out.rLine = 1;
+      out.rRing = 1;
+      out.rRectL = scanX - 0.17;
+      out.rRectT = scanY + 0.17;
+      out.rRectR = scanX + 0.17;
+      out.rRectB = scanY - 0.17;
+      // Left hand holds floating data panel
+      out.lReach = 0.95;
+      out.lHx = -0.58;
+      out.lHy = -0.04 + 0.03 * Math.sin(t * 1.8);
+      out.lBend = -0.25;
+      out.lRing = 1;
+      out.lRectL = -1.04;
+      out.lRectT = 0.42;
+      out.lRectR = -0.44;
+      out.lRectB = -0.14;
+      break;
+    }
+
+    case "review": {
+      // Hold virtual document with both hands, scan carefully and nod
+      const nod = Math.max(0, Math.sin(t * 2.3)) * 0.09;
+      const lineScan = ((t * 0.55) % 1) * 2 - 1;
+      out.bodyShiftY = -0.02 + breathe * 0.01;
+      out.bodyShiftZ = 0.06;
+      out.headPitch = 0.08 + nod;
+      out.eyeX = lineScan * 0.45;
+      out.eyeY = -0.22;
+      out.eyeBlend = 0.85;
+      out.focus = 0.65;
+      out.rReach = 1;
+      out.rHx = 0.4;
+      out.rHy = -0.22 + 0.015 * Math.sin(t * 2.3);
+      out.rBend = 0.22;
+      out.rRing = 1;
+      out.rRectL = -0.36;
+      out.rRectT = 0.14;
+      out.rRectR = 0.36;
+      out.rRectB = -0.46;
+      out.lReach = 1;
+      out.lHx = -0.4;
+      out.lHy = -0.22 + 0.015 * Math.sin(t * 2.3);
+      out.lBend = 0.22;
+      break;
+    }
+
+    case "analyse": {
+      // Display virtual chart on left side, point carefully to peaks with right hand
+      const col = Math.floor(t * 0.9) % 3;
+      const ptX = -0.82 + col * 0.18;
+      const ptY = -0.02 + (col === 1 ? 0.26 : col === 2 ? 0.14 : 0.06);
+      out.bodyShiftY = breathe * 0.01;
+      out.bodyYaw = -0.1;
+      out.headYaw = -0.28 + col * 0.08;
+      out.headPitch = -ptY * 0.25;
+      out.eyeX = -0.55 + col * 0.18;
+      out.eyeY = ptY * 0.6;
+      out.eyeBlend = 0.8;
+      out.focus = 0.72;
+      // Left hand displays chart frame
+      out.lReach = 1;
+      out.lHx = -0.48;
+      out.lHy = -0.26;
+      out.lBend = 0.25;
+      out.lRing = 1;
+      out.lRectL = -1.06;
+      out.lRectT = 0.44;
+      out.lRectR = -0.28;
+      out.lRectB = -0.24;
+      // Right hand points across chart with holographic laser
+      out.rReach = 1;
+      out.rHx = 0.16;
+      out.rHy = -0.16 + 0.03 * Math.sin(t * 2.4);
+      out.rBend = 0.24;
+      out.rEx = ptX;
+      out.rEy = ptY;
+      out.rLine = 1;
+      out.rDust = 0.35;
+      break;
+    }
+
+    case "reading": {
+      // Reach to grab a nearby book (0..0.65s), open both covers side-by-side, read across pages
+      const reachPhase = smooth(0, 0.55, sinceState);
+      const openPhase = smooth(0.45, 0.95, sinceState);
+      const scanRow = Math.floor(((t * 0.42) % 1) * 5) / 4;
+      out.bodyShiftY = -0.02 + breathe * 0.01;
+      out.bodyShiftZ = 0.08;
+      out.headYaw = 0.12 * (1 - openPhase) + (scanRow - 0.5) * 0.12;
+      out.headPitch = 0.14 * openPhase;
+      out.eyeX = (scanRow - 0.5) * 1.1;
+      out.eyeY = -0.24;
+      out.eyeBlend = 0.88;
+      out.focus = 0.78;
+      // Right hand reaches to right side book first, then holds open right page
+      out.rReach = 1;
+      out.rHx = 0.92 * (1 - openPhase) + 0.46 * openPhase;
+      out.rHy = -0.26 * reachPhase - 0.08 * openPhase;
+      out.rBend = -0.24 * (1 - openPhase) + 0.24 * openPhase;
+      out.rRing = openPhase;
+      out.rRectL = 0.03;
+      out.rRectT = 0.12;
+      out.rRectR = 0.46;
+      out.rRectB = -0.38;
+      // Left hand comes in to open left cover
+      out.lReach = smooth(0.25, 0.8, sinceState);
+      out.lHx = -0.46;
+      out.lHy = -0.34;
+      out.lBend = 0.24;
+      out.lRing = openPhase;
+      out.lRectL = -0.46;
+      out.lRectT = 0.12;
+      out.lRectR = -0.03;
+      out.lRectB = -0.38;
+      break;
+    }
+
+    case "speaking": {
+      // Stand confidently, animated mouth, expressive gestures & periodic point toward user
+      const pointCycle = Math.max(0, Math.sin(t * 1.15));
+      const gesturing = 0.5 + 0.5 * Math.sin(t * 3.4);
+      out.bodyShiftY = 0.03 + breathe * 0.012;
+      out.bodyShiftZ = 0.06;
+      out.bodyPitch = -0.02;
+      out.headYaw = 0.12 * Math.sin(t * 0.95);
+      out.headPitch = -0.03 + 0.05 * Math.sin(t * 2.8);
+      out.mouthOpen = clamp(0.18 + 0.65 * Math.abs(Math.sin(t * 6.5) * Math.sin(t * 2.1)), 0, 1);
+      out.mouthWide = 0.95 + 0.35 * Math.sin(t * 3.2);
+      out.surprise = 0.18;
+      // Right arm gestures openly and occasionally points cleanly toward user
+      out.rReach = 1;
+      out.rHx = 0.58 * (1 - pointCycle) + 0.28 * pointCycle;
+      out.rHy = -0.32 + 0.44 * pointCycle + 0.08 * gesturing;
+      out.rBend = 0.25 * (1 - pointCycle) - 0.3 * pointCycle;
+      out.rEx = out.rHx + 0.06;
+      out.rEy = out.rHy + 0.14;
+      out.rLine = pointCycle * 0.65;
+      // Left hand balances conversationally
+      out.lReach = 0.95;
+      out.lHx = -0.58 - 0.08 * Math.sin(t * 2.6);
+      out.lHy = -0.38 + 0.14 * Math.cos(t * 3.1);
+      out.lBend = 0.28;
+      break;
+    }
+
+    case "streaming": {
+      // Sit at virtual workstation, type quickly on holographic keyboard, monitor feed
+      const typeR = Math.sin(t * 14.0);
+      const typeL = Math.sin(t * 14.0 + Math.PI);
+      out.bodyShiftY = -0.2 + breathe * 0.008;
+      out.bodyShiftZ = 0.06;
+      out.bodyPitch = 0.08;
+      out.headYaw = 0.18 * Math.sin(t * 1.4);
+      out.headPitch = -0.02 + 0.04 * Math.sin(t * 2.2);
+      out.eyeX = 0.55 * Math.sin(t * 1.4);
+      out.eyeY = 0.22;
+      out.eyeBlend = 0.78;
+      out.focus = 0.45;
+      out.suspicion = -0.35;
+      // Hands typing across holographic keyboard
+      out.rReach = 1;
+      out.rHx = 0.26 + 0.14 * Math.sin(t * 4.5);
+      out.rHy = -0.62 + 0.06 * Math.max(0, typeR);
+      out.rBend = 0.26;
+      out.rDust = 0.45;
+      out.rRing = 1;
+      out.rRectL = -0.52;
+      out.rRectT = 0.26;
+      out.rRectR = 0.52;
+      out.rRectB = -0.18;
+      out.lReach = 1;
+      out.lHx = -0.26 + 0.14 * Math.cos(t * 4.1);
+      out.lHy = -0.62 + 0.06 * Math.max(0, typeL);
+      out.lBend = 0.26;
+      out.lDust = 0.45;
+      out.lRing = 1;
+      out.lRectL = -0.58;
+      out.lRectT = -0.5;
+      out.lRectR = 0.58;
+      out.lRectB = -0.74;
+      break;
+    }
+
+    case "error": {
+      // Stop abruptly, tilt confused/frustrated, one hand near temple, other hand helplessly out
+      const shake = Math.sin(t * 10) * Math.exp(-sinceState * 1.8) * 0.08;
+      out.bodyShiftY = -0.04;
+      out.bodyPitch = 0.06;
+      out.headYaw = shake - 0.12;
+      out.headPitch = 0.08;
+      out.headRoll = -0.22;
+      out.eyeX = -0.3;
+      out.eyeY = 0.2;
+      out.eyeBlend = 0.65;
+      out.surprise = 0.9;
+      out.suspicion = -0.55;
+      out.mouthOpen = 0.08;
+      out.mouthWide = 0.65;
+      out.rReach = 1;
+      out.rHx = 0.4;
+      out.rHy = 0.46 + 0.02 * Math.sin(t * 4);
+      out.rBend = -0.36;
+      out.lReach = 0.92;
+      out.lHx = -0.72;
+      out.lHy = -0.22;
+      out.lBend = 0.28;
+      break;
+    }
+
+    case "asleep": {
+      // Comfortable lowered resting pose, folded arms, closed eyes, slow deep breathing
+      const slowBreathe = Math.sin(t * 1.05);
+      out.bodyShiftY = -0.14 + slowBreathe * 0.018;
+      out.bodyPitch = 0.22;
+      out.bodyYaw = 0.05;
+      out.headPitch = 0.34 + slowBreathe * 0.02;
+      out.headRoll = 0.14;
+      out.wake = 0.14;
+      out.rReach = 0.85;
+      out.rHx = -0.14;
+      out.rHy = -0.74 + slowBreathe * 0.015;
+      out.rBend = 0.28;
+      out.lReach = 0.85;
+      out.lHx = 0.14;
+      out.lHy = -0.78 + slowBreathe * 0.015;
+      out.lBend = 0.28;
+      break;
+    }
+
+    case "greeting": {
+      // Friendly upright stance, raise right hand and wave smoothly toward user
+      const wave = Math.sin(t * 5.2);
+      out.bodyShiftY = 0.02 + breathe * 0.015;
+      out.bodyYaw = 0.08;
+      out.headYaw = 0.06;
+      out.headRoll = -0.08;
+      out.surprise = 0.25;
+      out.mouthOpen = 0.22;
+      out.mouthWide = 1.25;
+      out.rReach = 1;
+      out.rHx = 0.86 + 0.24 * wave;
+      out.rHy = 0.64 + 0.06 * Math.cos(t * 5.2);
+      out.rBend = -0.36;
+      out.lReach = 0.35;
+      out.lHx = -0.82;
+      out.lHy = -1.05;
+      out.lBend = 0.14;
+      break;
+    }
+
+    case "excited": {
+      // Jump energetically, raise both hands overhead, joyful wide expression + sparks
+      const bounce = Math.abs(Math.sin(t * 4.6));
+      const jumpY = 0.06 + bounce * 0.15;
+      out.bodyShiftY = jumpY;
+      out.bodyPitch = -0.06;
+      out.headPitch = -0.12 - 0.05 * bounce;
+      out.surprise = 0.88;
+      out.mouthOpen = 0.55 + 0.25 * bounce;
+      out.mouthWide = 1.35;
+      out.rReach = 1;
+      out.rHx = 0.68 + 0.08 * Math.sin(t * 6.0);
+      out.rHy = 0.86 + jumpY + 0.08 * Math.cos(t * 6.0);
+      out.rBend = -0.38;
+      out.rDust = 0.85;
+      out.lReach = 1;
+      out.lHx = -0.68 - 0.08 * Math.sin(t * 6.0);
+      out.lHy = 0.86 + jumpY + 0.08 * Math.cos(t * 6.0);
+      out.lBend = -0.38;
+      out.lDust = 0.85;
+      break;
+    }
+
+    case "success": {
+      // Confident thumbs-up (upward thumb ray) and reassuring nod
+      const nod = Math.max(0, Math.sin(t * 2.8)) * 0.11;
+      out.bodyShiftY = 0.03 + breathe * 0.012;
+      out.bodyYaw = 0.06;
+      out.headPitch = 0.02 + nod;
+      out.focus = 0.25;
+      out.surprise = 0.25;
+      out.mouthOpen = 0.18;
+      out.mouthWide = 1.25;
+      out.rReach = 1;
+      out.rHx = 0.44;
+      out.rHy = 0.14 + 0.02 * Math.sin(t * 2.8);
+      out.rBend = -0.26;
+      out.rEx = 0.44;
+      out.rEy = 0.34 + 0.02 * Math.sin(t * 2.8);
+      out.rLine = 1;
+      out.rDust = 0.42;
+      out.lReach = 0.7;
+      out.lHx = -0.64;
+      out.lHy = -0.66;
+      out.lBend = 0.24;
+      break;
+    }
+
+    case "uploading": {
+      // Pick up virtual file from lower center and place it cleanly into floating portal
+      const cycle = (sinceState * 0.42) % 1;
+      const lift = smooth(0.15, 0.75, cycle);
+      const release = smooth(0.75, 0.96, cycle);
+      const fx = -0.1 * (1 - lift) + 0.62 * lift;
+      const fy = -0.48 * (1 - lift) + 0.48 * lift;
+      out.bodyShiftY = -0.02 + lift * 0.06;
+      out.bodyYaw = 0.14 * lift;
+      out.headYaw = 0.22 * lift;
+      out.headPitch = 0.12 * (1 - lift) - 0.18 * lift;
+      out.eyeX = 0.48 * lift;
+      out.eyeY = -0.3 * (1 - lift) + 0.48 * lift;
+      out.eyeBlend = 0.75;
+      out.focus = 0.5;
+      // Floating portal ring stays fixed at upper right
+      out.rReach = 1;
+      out.rHx = fx;
+      out.rHy = fy;
+      out.rBend = lift > 0.45 ? -0.34 : 0.24;
+      out.rDust = release > 0.05 ? 0.95 : 0.25;
+      out.rRing = 1;
+      out.rRectL = 0.34;
+      out.rRectT = 0.72;
+      out.rRectR = 0.92;
+      out.rRectB = 0.28;
+      // Virtual file rectangle tracks hand until entering portal
+      const fileScale = 1 - release * 0.6;
+      out.lReach = 0.85;
+      out.lHx = -0.38;
+      out.lHy = -0.42;
+      out.lBend = 0.24;
+      out.lRing = 1 - release * 0.85;
+      out.lRectL = fx - 0.14 * fileScale;
+      out.lRectT = fy + 0.16 * fileScale;
+      out.lRectR = fx + 0.14 * fileScale;
+      out.lRectB = fy - 0.16 * fileScale;
+      break;
+    }
+
+    case "downloading": {
+      // Reach up toward incoming floating file, grab it with both hands, draw close to chest
+      const cycle = (sinceState * 0.42) % 1;
+      const reachUp = smooth(0.0, 0.35, cycle);
+      const pullIn = smooth(0.45, 0.88, cycle);
+      const fileY = 0.72 * (1 - pullIn) + -0.32 * pullIn;
+      const fileX = 0.18 * (1 - pullIn);
+      out.bodyShiftY = 0.05 * reachUp * (1 - pullIn) - 0.02 * pullIn;
+      out.headPitch = -0.18 * (1 - pullIn) + 0.12 * pullIn;
+      out.eyeX = fileX * 1.4;
+      out.eyeY = 0.55 * (1 - pullIn) - 0.28 * pullIn;
+      out.eyeBlend = 0.8;
+      out.focus = 0.45 * pullIn;
+      out.surprise = 0.35 * reachUp * (1 - pullIn);
+      out.rReach = 1;
+      out.rHx = fileX + 0.24;
+      out.rHy = fileY * reachUp - 0.55 * (1 - reachUp);
+      out.rBend = fileY > 0 ? -0.34 : 0.24;
+      out.rDust = pullIn > 0.7 ? 0.75 : 0.2;
+      out.rRing = 1;
+      out.rRectL = fileX - 0.2;
+      out.rRectT = fileY + 0.18;
+      out.rRectR = fileX + 0.2;
+      out.rRectB = fileY - 0.18;
+      out.lReach = 1;
+      out.lHx = fileX - 0.24;
+      out.lHy = out.rHy;
+      out.lBend = out.rBend;
+      break;
+    }
+
+    case "executing": {
+      // Sit down focused at holographic console, brisk intentional typing cadence
+      const keyR = Math.sin(t * 11.5);
+      const keyL = Math.cos(t * 11.5);
+      out.bodyShiftY = -0.22 + breathe * 0.008;
+      out.bodyShiftZ = 0.08;
+      out.bodyPitch = 0.12;
+      out.headPitch = 0.06;
+      out.eyeX = 0.22 * Math.sin(t * 2.1);
+      out.eyeY = -0.12;
+      out.eyeBlend = 0.85;
+      out.focus = 0.82;
+      out.rReach = 1;
+      out.rHx = 0.24 + 0.1 * Math.sin(t * 3.3);
+      out.rHy = -0.58 + 0.05 * Math.max(0, keyR);
+      out.rBend = 0.25;
+      out.rRing = 1;
+      out.rRectL = -0.46;
+      out.rRectT = 0.2;
+      out.rRectR = 0.46;
+      out.rRectB = -0.22;
+      out.lReach = 1;
+      out.lHx = -0.24 + 0.1 * Math.cos(t * 3.7);
+      out.lHy = -0.58 + 0.05 * Math.max(0, keyL);
+      out.lBend = 0.25;
+      out.lRing = 1;
+      out.lRectL = -0.44;
+      out.lRectT = -0.46;
+      out.lRectR = 0.44;
+      out.lRectB = -0.7;
+      break;
+    }
+
+    case "connecting": {
+      // Look curiously left & right, extend hand to touch & sync floating node UI
+      const scan = Math.sin(t * 1.35);
+      const syncPulse = 0.5 + 0.5 * Math.sin(t * 3.6);
+      out.bodyShiftY = breathe * 0.012;
+      out.bodyYaw = 0.08 * scan;
+      out.headYaw = 0.34 * scan;
+      out.headRoll = 0.05 * scan;
+      out.eyeX = 0.65 * scan;
+      out.eyeY = 0.15;
+      out.eyeBlend = 0.72;
+      out.suspicion = 0.25 * scan;
+      out.surprise = 0.2 * syncPulse;
+      out.rReach = 1;
+      out.rHx = 0.68 + 0.04 * Math.cos(t * 2.2);
+      out.rHy = 0.08 + 0.05 * Math.sin(t * 2.4);
+      out.rBend = -0.28;
+      out.rEx = 0.84;
+      out.rEy = 0.12;
+      out.rLine = 1;
+      out.rDust = 0.68;
+      out.rRing = 1;
+      out.rRectL = 0.58;
+      out.rRectT = 0.34;
+      out.rRectR = 1.08;
+      out.rRectB = -0.14;
+      out.lReach = 0.45;
+      out.lHx = -0.76;
+      out.lHy = -0.9;
+      out.lBend = 0.18;
+      break;
+    }
+
+    case "waking": {
+      // Multi-beat awakening: slumped -> slowly lift head, yawn/stretch both arms up -> upright stand
+      const phase = clamp(sinceState / 2.8, 0, 1);
+      const liftHead = smooth(0.05, 0.55, phase);
+      const stretchPeak = smooth(0.15, 0.45, phase) * (1 - smooth(0.65, 0.98, phase));
+      const settle = smooth(0.7, 1.0, phase);
+      out.bodyShiftY = -0.14 * (1 - liftHead) + 0.07 * stretchPeak + breathe * 0.014 * settle;
+      out.bodyPitch = 0.22 * (1 - liftHead) - 0.1 * stretchPeak;
+      out.headPitch = 0.34 * (1 - liftHead) - 0.14 * stretchPeak;
+      out.headRoll = 0.12 * (1 - liftHead);
+      out.wake = 0.22 + 0.78 * smooth(0.15, 0.65, phase);
+      out.surprise = 0.45 * stretchPeak;
+      out.mouthOpen = stretchPeak * 0.36;
+      out.mouthWide = 0.8;
+      out.rReach = 1 - settle * 0.85;
+      out.rHx = -0.14 * (1 - liftHead) + 0.76 * stretchPeak + 0.88 * settle;
+      out.rHy = -0.74 * (1 - liftHead) + 0.76 * stretchPeak - 1.45 * settle;
+      out.rBend = -0.38 * stretchPeak + 0.12 * (1 - stretchPeak);
+      out.lReach = 1 - settle * 0.85;
+      out.lHx = 0.14 * (1 - liftHead) - 0.76 * stretchPeak - 0.88 * settle;
+      out.lHy = -0.74 * (1 - liftHead) + 0.76 * stretchPeak - 1.45 * settle;
+      out.lBend = out.rBend;
+      break;
+    }
+
+    default:
+      break;
+  }
+}
 
 interface FigureEngine {
   setState(state: FigureState): void;
@@ -915,6 +1742,8 @@ function createFigure(
   const kind = new Float32Array(count);
   kind.fill(1, surface, surface + eyes);
   kind.fill(2, surface + eyes, limbStart);
+  const eyeAttr = new Float32Array(count * 4);
+  eyeAttr.set(eyeShape.uv, surface * 4);
 
   const arm = new Float32Array(count * 3);
   for (let side = 0; side < 2; side++) {
@@ -975,6 +1804,7 @@ function createFigure(
   attribute("aSeed", seed, gl.STATIC_DRAW);
   attribute("aKind", kind, gl.STATIC_DRAW, 1);
   attribute("aArm", arm, gl.STATIC_DRAW);
+  attribute("aEye", eyeAttr, gl.STATIC_DRAW, 4);
 
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const uCenter = uniform("uCenter");
@@ -982,12 +1812,19 @@ function createFigure(
   const uSize = uniform("uSize");
   const uTime = uniform("uTime");
   const uBody = uniform("uBody");
+  const uBodyShift = uniform("uBodyShift");
   const uHead = uniform("uHead");
   const uRoll = uniform("uRoll");
   const uPointer = uniform("uPointer");
   const uRipple = uniform("uRipple");
   const uLevel = uniform("uLevel");
   const uMouth = uniform("uMouth");
+  const uEyeLookL = uniform("uEyeLookL");
+  const uEyeLookR = uniform("uEyeLookR");
+  const uEyeShapeL = uniform("uEyeShapeL");
+  const uEyeShapeR = uniform("uEyeShapeR");
+  const uEyeTilt = uniform("uEyeTilt");
+  const uEyeOpen = uniform("uEyeOpen");
   const uHaloStyle = uniform("uHaloStyle");
   const uArm = [
     "uArmA0",
@@ -1019,6 +1856,7 @@ function createFigure(
   gl.clearColor(0, 0, 0, 0);
 
   let state: FigureState = "idle";
+  let stateStartTime = 0;
   let frame = { width: 0, height: 0, cx: 0, cy: 0, unit: 100 };
   let dpr = 1;
   let time = 0;
@@ -1035,6 +1873,42 @@ function createFigure(
   let rippleAge = 100;
   let rippleStrength = 0;
   let loud = 0;
+
+  const actionTarget = createZeroPose();
+  const actionCur = createZeroPose();
+
+  // Expressive 3D Eye & Facial Expression state
+  let eyeGazeX = 0;
+  let eyeGazeY = 0;
+  let exprFocus = 0;
+  let exprSurprise = 0;
+  let exprSuspicion = 0;
+  let surpriseImpulse = 0;
+  let dwellFocus = 0;
+  let sideSuspicion = 0;
+  let wakeOpen = 1;
+
+  // Random natural blinking & occasional double-blink
+  let blinkElapsed = 1;
+  let blinkDuration = 0.16;
+  let nextBlinkIn = 1.9 + Math.random() * 2.4;
+  let pendingDoubleBlink = false;
+  let blinkVal = 0;
+
+  // Visitor activity & idle eye saccades
+  let lastRawX = Number.NaN;
+  let lastRawY = Number.NaN;
+  let lastMoveTime = 0;
+  let prevUx = 0;
+  let prevUy = 0;
+  let idleBlend = 0;
+  let idleTargetX = 0;
+  let idleTargetY = 0;
+  let idleTimer = 1.4;
+  let idleMoodTimer = 2.6;
+  let idleFocusTarget = 0;
+  let idleSuspicionTarget = 0;
+  let idleSurpriseTarget = 0;
 
   const step = (dt: number) => {
     const damp = Math.exp(-dt * 7);
@@ -1065,15 +1939,252 @@ function createFigure(
     const rect = canvas.getBoundingClientRect();
     const ux = (x - rect.left - frame.cx) / frame.unit;
     const uy = -(y - rect.top - frame.cy) / frame.unit;
+    const eyeSpaceY = uy - (EYE.y - 0.02);
+
+    // Detect real pointer movement & cursor velocity for natural reactions
+    const moved =
+      on &&
+      (Number.isNaN(lastRawX) || Math.hypot(x - lastRawX, y - lastRawY) > 1.2);
+    let cursorSpeed = 0;
+    if (moved) {
+      if (!Number.isNaN(lastRawX) && dt > 0.001) {
+        cursorSpeed = Math.hypot(ux - prevUx, uy - prevUy) / dt;
+      }
+      lastRawX = x;
+      lastRawY = y;
+      prevUx = ux;
+      prevUy = uy;
+      lastMoveTime = time;
+    } else if (on && Number.isNaN(lastRawX)) {
+      lastRawX = x;
+      lastRawY = y;
+      prevUx = ux;
+      prevUy = uy;
+    }
+
     presence += ((localOn ? 1 : 0) - presence) * Math.min(1, dt * 5);
     if (localOn) {
       const quick = Math.min(1, dt * 12);
       pointerX += (ux - pointerX) * quick;
       pointerY += (uy - pointerY) * quick;
     }
-    const lazy = Math.min(1, dt * 3);
-    lookX += ((on ? clamp(ux / 3.5, -1, 1) : 0) - lookX) * lazy;
-    lookY += ((on ? clamp(-uy / 3, -1, 1) : 0) - lookY) * lazy;
+
+    // Idle eye movement when visitor is inactive (> 2.2s) or pointer off canvas
+    const isAsleep = state === "asleep";
+    const inactive = !on || time - lastMoveTime > 2.2;
+    idleBlend +=
+      ((inactive && !isAsleep ? 1 : 0) - idleBlend) *
+      Math.min(1, dt * (inactive ? 1.8 : 9));
+
+    idleTimer -= dt;
+    if (idleTimer <= 0) {
+      const wide = Math.random() < 0.25 ? 0.85 : 0.48;
+      const nextX = (Math.random() * 2 - 1) * wide;
+      const nextY = (Math.random() * 2 - 1) * 0.44 + 0.05;
+      // Trigger realistic orienting blink on larger saccades
+      if (
+        idleBlend > 0.4 &&
+        Math.hypot(nextX - idleTargetX, nextY - idleTargetY) > 0.65 &&
+        nextBlinkIn > 0.35
+      ) {
+        nextBlinkIn = 0.02;
+      }
+      idleTargetX = nextX;
+      idleTargetY = nextY;
+      idleTimer = 1.2 + Math.random() * 2.4;
+    }
+
+    idleMoodTimer -= dt;
+    if (idleMoodTimer <= 0) {
+      const roll = Math.random();
+      if (roll < 0.38) {
+        idleFocusTarget = 0;
+        idleSuspicionTarget = 0;
+        idleSurpriseTarget = 0;
+      } else if (roll < 0.66) {
+        idleFocusTarget = 0.45 + Math.random() * 0.35;
+        idleSuspicionTarget = 0;
+        idleSurpriseTarget = 0;
+      } else if (roll < 0.9) {
+        idleFocusTarget = 0.15;
+        idleSuspicionTarget =
+          (idleTargetX >= 0 ? 1 : -1) * (0.65 + Math.random() * 0.3);
+        idleSurpriseTarget = 0;
+      } else {
+        idleFocusTarget = 0;
+        idleSuspicionTarget = 0;
+        idleSurpriseTarget = 0.55;
+      }
+      idleMoodTimer = 2.4 + Math.random() * 3.0;
+    }
+
+    // Update full-body choreographed action rig and damp transitions smoothly
+    computeActionPose(actionTarget, state, time, time - stateStartTime, loud);
+    const rigEase = 1 - Math.exp(-dt * 8.2);
+    const limbEase = 1 - Math.exp(-dt * 9.5);
+    const mixNum = (cur: number, dst: number, a: number) => cur + (dst - cur) * a;
+    actionCur.bodyYaw = mixNum(actionCur.bodyYaw, actionTarget.bodyYaw, rigEase);
+    actionCur.bodyPitch = mixNum(actionCur.bodyPitch, actionTarget.bodyPitch, rigEase);
+    actionCur.bodyShiftX = mixNum(actionCur.bodyShiftX, actionTarget.bodyShiftX, rigEase);
+    actionCur.bodyShiftY = mixNum(actionCur.bodyShiftY, actionTarget.bodyShiftY, rigEase);
+    actionCur.bodyShiftZ = mixNum(actionCur.bodyShiftZ, actionTarget.bodyShiftZ, rigEase);
+    actionCur.headYaw = mixNum(actionCur.headYaw, actionTarget.headYaw, rigEase);
+    actionCur.headPitch = mixNum(actionCur.headPitch, actionTarget.headPitch, rigEase);
+    actionCur.headRoll = mixNum(actionCur.headRoll, actionTarget.headRoll, rigEase);
+    actionCur.mouthOpen =
+      actionTarget.mouthOpen < 0
+        ? actionCur.mouthOpen < 0.01
+          ? -1
+          : mixNum(actionCur.mouthOpen, 0, rigEase)
+        : actionCur.mouthOpen < 0
+          ? actionTarget.mouthOpen * rigEase
+          : mixNum(actionCur.mouthOpen, actionTarget.mouthOpen, 1 - Math.exp(-dt * 14));
+    actionCur.mouthWide = mixNum(actionCur.mouthWide, actionTarget.mouthWide, rigEase);
+
+    actionCur.rReach = mixNum(actionCur.rReach, actionTarget.rReach, limbEase);
+    actionCur.rHx = mixNum(actionCur.rHx, actionTarget.rHx, limbEase);
+    actionCur.rHy = mixNum(actionCur.rHy, actionTarget.rHy, limbEase);
+    actionCur.rBend = mixNum(actionCur.rBend, actionTarget.rBend, limbEase);
+    actionCur.rEx = mixNum(actionCur.rEx, actionTarget.rEx, limbEase);
+    actionCur.rEy = mixNum(actionCur.rEy, actionTarget.rEy, limbEase);
+    actionCur.rLine = mixNum(actionCur.rLine, actionTarget.rLine, limbEase);
+    actionCur.rRing = mixNum(actionCur.rRing, actionTarget.rRing, limbEase);
+    actionCur.rRectL = mixNum(actionCur.rRectL, actionTarget.rRectL, limbEase);
+    actionCur.rRectT = mixNum(actionCur.rRectT, actionTarget.rRectT, limbEase);
+    actionCur.rRectR = mixNum(actionCur.rRectR, actionTarget.rRectR, limbEase);
+    actionCur.rRectB = mixNum(actionCur.rRectB, actionTarget.rRectB, limbEase);
+    actionCur.rDust = mixNum(actionCur.rDust, actionTarget.rDust, limbEase);
+
+    actionCur.lReach = mixNum(actionCur.lReach, actionTarget.lReach, limbEase);
+    actionCur.lHx = mixNum(actionCur.lHx, actionTarget.lHx, limbEase);
+    actionCur.lHy = mixNum(actionCur.lHy, actionTarget.lHy, limbEase);
+    actionCur.lBend = mixNum(actionCur.lBend, actionTarget.lBend, limbEase);
+    actionCur.lEx = mixNum(actionCur.lEx, actionTarget.lEx, limbEase);
+    actionCur.lEy = mixNum(actionCur.lEy, actionTarget.lEy, limbEase);
+    actionCur.lLine = mixNum(actionCur.lLine, actionTarget.lLine, limbEase);
+    actionCur.lRing = mixNum(actionCur.lRing, actionTarget.lRing, limbEase);
+    actionCur.lRectL = mixNum(actionCur.lRectL, actionTarget.lRectL, limbEase);
+    actionCur.lRectT = mixNum(actionCur.lRectT, actionTarget.lRectT, limbEase);
+    actionCur.lRectR = mixNum(actionCur.lRectR, actionTarget.lRectR, limbEase);
+    actionCur.lRectB = mixNum(actionCur.lRectB, actionTarget.lRectB, limbEase);
+    actionCur.lDust = mixNum(actionCur.lDust, actionTarget.lDust, limbEase);
+
+    // Cursor gaze tracking merged cleanly with choreographed action focus
+    const cursorGazeX = on ? clamp(ux / 2.6, -1, 1) : 0;
+    const cursorGazeY = on ? clamp(eyeSpaceY / 2.2, -1, 1) : 0;
+
+    let targetEyeX = cursorGazeX * (1 - idleBlend) + idleTargetX * idleBlend;
+    let targetEyeY = cursorGazeY * (1 - idleBlend) + idleTargetY * idleBlend;
+
+    if (actionTarget.eyeBlend > 0) {
+      targetEyeX =
+        targetEyeX * (1 - actionTarget.eyeBlend) +
+        actionTarget.eyeX * actionTarget.eyeBlend;
+      targetEyeY =
+        targetEyeY * (1 - actionTarget.eyeBlend) +
+        actionTarget.eyeY * actionTarget.eyeBlend;
+    } else if (isAsleep) {
+      targetEyeX = 0;
+      targetEyeY = -0.35;
+    }
+
+    // Eyes dart smoothly & ahead of head follow-through
+    const eyeEase = 1 - Math.exp(-dt * (state === "reading" ? 16 : 13.5));
+    eyeGazeX += (targetEyeX - eyeGazeX) * eyeEase;
+    eyeGazeY += (targetEyeY - eyeGazeY) * eyeEase;
+
+    const headLookTargetX = targetEyeX * 0.85;
+    const headLookTargetY = -targetEyeY * 0.85;
+    const headEase = 1 - Math.exp(-dt * 4.2);
+    lookX += (headLookTargetX - lookX) * headEase;
+    lookY += (headLookTargetY - lookY) * headEase;
+
+    // Interactive expression triggers: focus, surprise, suspicious asymmetry
+    const distToFace = Math.hypot(ux, eyeSpaceY);
+    if (on && localOn && distToFace < 1.25 && cursorSpeed < 1.8 && !inactive) {
+      dwellFocus = Math.min(1, dwellFocus + dt * 0.85);
+    } else {
+      dwellFocus = Math.max(0, dwellFocus - dt * 1.4);
+    }
+
+    if (on && cursorSpeed > 8.5 && distToFace < 2.8) {
+      surpriseImpulse = Math.max(surpriseImpulse, clamp((cursorSpeed - 8.5) / 8, 0.45, 0.92));
+    }
+    surpriseImpulse = Math.max(0, surpriseImpulse - dt * 1.35);
+
+    if (on && !inactive && Math.abs(ux) > 1.1 && cursorSpeed < 1.5 && state === "idle") {
+      const dir = ux >= 0 ? 1 : -1;
+      sideSuspicion += (dir * 0.88 - sideSuspicion) * Math.min(1, dt * 1.8);
+    } else {
+      sideSuspicion += (0 - sideSuspicion) * Math.min(1, dt * 2.6);
+    }
+
+    const isQuietIdle = state === "idle";
+    const targetFocus = isAsleep
+      ? 0
+      : clamp(
+          actionTarget.focus +
+            dwellFocus * 0.65 +
+            (isQuietIdle ? idleFocusTarget * idleBlend * 0.45 : 0),
+          0,
+          1,
+        );
+    const targetSurprise = isAsleep
+      ? 0
+      : clamp(
+          actionTarget.surprise +
+            surpriseImpulse +
+            (isQuietIdle ? idleSurpriseTarget * idleBlend * 0.5 : 0),
+          0,
+          1,
+        );
+    const targetSuspicion = isAsleep
+      ? 0
+      : clamp(
+          actionTarget.suspicion +
+            sideSuspicion * (1 - idleBlend) +
+            (isQuietIdle ? idleSuspicionTarget * idleBlend * 0.5 : 0),
+          -1,
+          1,
+        );
+
+    const exprEase = 1 - Math.exp(-dt * 7.5);
+    exprFocus += (targetFocus - exprFocus) * exprEase;
+    exprSurprise += (targetSurprise - exprSurprise) * exprEase;
+    exprSuspicion += (targetSuspicion - exprSuspicion) * exprEase;
+    wakeOpen += (actionTarget.wake - wakeOpen) * (1 - Math.exp(-dt * 5.5));
+
+    // Randomized natural blinking (with occasional quick double-blink)
+    if (isAsleep) {
+      blinkVal += (0.94 - blinkVal) * Math.min(1, dt * 5);
+    } else if (actionTarget.wake < 0.9) {
+      const wakeBlink = 1 - clamp((actionTarget.wake - 0.14) / 0.86, 0, 1);
+      blinkVal += (wakeBlink * 0.9 - blinkVal) * Math.min(1, dt * 7);
+    } else {
+      nextBlinkIn -= dt;
+      if (nextBlinkIn <= 0 && blinkElapsed >= blinkDuration) {
+        blinkElapsed = 0;
+        blinkDuration = 0.145 + Math.random() * 0.04;
+        if (!pendingDoubleBlink && Math.random() < 0.18) {
+          pendingDoubleBlink = true;
+          nextBlinkIn = 0.24;
+        } else {
+          pendingDoubleBlink = false;
+          nextBlinkIn = 2.1 + Math.random() * 3.5;
+        }
+      }
+      if (blinkElapsed < blinkDuration) {
+        blinkElapsed += dt;
+        const tB = clamp(blinkElapsed / blinkDuration, 0, 1);
+        const rawBlink =
+          tB < 0.35
+            ? smooth(0, 0.35, tB)
+            : 1 - smooth(0.35, 1, tB);
+        blinkVal = rawBlink;
+      } else {
+        blinkVal += (0 - blinkVal) * Math.min(1, dt * 18);
+      }
+    }
 
     rippleAge += dt;
   };
@@ -1136,24 +2247,75 @@ function createFigure(
     place();
     gl.uniform1f(uTime, time);
     const r = rig?.current;
+    const headFollow = Math.max(follow, 0.25 * (1 - (state === "asleep" ? 1 : 0)));
+    const gazeRoll = lookX * 0.036 * headFollow + exprSuspicion * 0.045;
     gl.uniform2f(
       uHead,
-      headYaw + lookX * 0.5 * follow + (r?.yaw ?? 0),
-      headPitch + lookY * 0.24 * follow + (r?.pitch ?? 0),
+      headYaw + actionCur.headYaw + lookX * 0.42 * headFollow + (r?.yaw ?? 0),
+      headPitch +
+        actionCur.headPitch +
+        lookY * 0.2 * headFollow -
+        exprSurprise * 0.04 +
+        (r?.pitch ?? 0),
     );
     gl.uniform2f(
       uBody,
-      lookX * 0.12 * follow + Math.sin(time * 0.4) * 0.05,
-      lookY * 0.05 * follow + Math.sin(time * 0.31) * 0.02,
+      actionCur.bodyYaw + lookX * 0.09 * headFollow + Math.sin(time * 0.4) * 0.035,
+      actionCur.bodyPitch + lookY * 0.04 * headFollow + Math.sin(time * 0.31) * 0.015,
     );
-    gl.uniform1f(uRoll, headRoll + (r?.roll ?? 0));
+    gl.uniform3f(
+      uBodyShift,
+      actionCur.bodyShiftX,
+      actionCur.bodyShiftY,
+      actionCur.bodyShiftZ,
+    );
+    gl.uniform1f(uRoll, headRoll + actionCur.headRoll + gazeRoll + (r?.roll ?? 0));
     gl.uniform1f(uLevel, loud);
     const lipsNow = mouth?.current;
     gl.uniform2f(
       uMouth,
-      lipsNow ? clamp(lipsNow.open, 0, 1) : -1,
-      lipsNow ? lipsNow.wide : 1,
+      lipsNow
+        ? clamp(lipsNow.open, 0, 1)
+        : actionCur.mouthOpen >= 0
+          ? clamp(actionCur.mouthOpen, 0, 1)
+          : -1,
+      lipsNow ? lipsNow.wide : actionCur.mouthWide,
     );
+
+    // Synchronized left (-1) and right (+1) 3D eye lens geometry uniforms
+    const baseShiftX = clamp(eyeGazeX * 0.044, -0.044, 0.044);
+    const baseShiftY = clamp(eyeGazeY * 0.034, -0.034, 0.038);
+    const baseW = 1 + 0.08 * exprFocus + 0.09 * exprSurprise;
+    const baseTop = 1 - 0.36 * exprFocus + 0.62 * exprSurprise;
+    const baseBot = 1 - 0.24 * exprFocus + 0.32 * exprSurprise;
+    const baseTilt = 0.42 * exprFocus - 0.28 * exprSurprise;
+
+    // Asymmetric suspicious expression: one eye squints sharply, the other arches
+    const susp = exprSuspicion;
+    const squintL = Math.max(0, susp);
+    const raiseL = Math.max(0, -susp);
+    const squintR = Math.max(0, -susp);
+    const raiseR = Math.max(0, susp);
+
+    const wL = baseW * (1 + 0.08 * squintL - 0.03 * raiseL);
+    const topL = baseTop * (1 - 0.48 * squintL + 0.3 * raiseL);
+    const botL = baseBot * (1 - 0.3 * squintL + 0.1 * raiseL);
+    const tiltL = baseTilt + 0.44 * squintL - 0.3 * raiseL;
+    const shiftYL = baseShiftY - 0.004 * squintL + 0.006 * raiseL;
+
+    const wR = baseW * (1 + 0.08 * squintR - 0.03 * raiseR);
+    const topR = baseTop * (1 - 0.48 * squintR + 0.3 * raiseR);
+    const botR = baseBot * (1 - 0.3 * squintR + 0.1 * raiseR);
+    const tiltR = baseTilt + 0.44 * squintR - 0.3 * raiseR;
+    const shiftYR = baseShiftY - 0.004 * squintR + 0.006 * raiseR;
+
+    gl.uniform2f(uEyeLookL, baseShiftX, shiftYL);
+    gl.uniform2f(uEyeLookR, baseShiftX, shiftYR);
+    gl.uniform4f(uEyeShapeL, wL, topL, botL, blinkVal);
+    gl.uniform4f(uEyeShapeR, wR, topR, botR, blinkVal);
+    gl.uniform2f(uEyeTilt, tiltL, tiltR);
+    gl.uniform1f(uEyeOpen, wakeOpen);
+
     gl.uniform3f(uPointer, pointerX, pointerY, presence);
     gl.uniform2f(uRipple, rippleAge, rippleStrength);
     patternUniforms.forEach((location, i) =>
@@ -1191,6 +2353,9 @@ function createFigure(
 
   return {
     setState(next) {
+      if (state !== next) {
+        stateStartTime = time;
+      }
       state = next;
       if (!reduced) return;
       patternNames.forEach((name, i) => (weights[i] = next === name ? 1 : 0));
@@ -1198,6 +2363,12 @@ function createFigure(
       headYaw = pose.yaw;
       headPitch = pose.pitch;
       headRoll = pose.roll;
+      computeActionPose(actionCur, next, time, 1.4, 0.45);
+      exprFocus = actionCur.focus;
+      exprSurprise = actionCur.surprise;
+      exprSuspicion = actionCur.suspicion;
+      wakeOpen = actionCur.wake;
+      blinkVal = next === "asleep" ? 0.94 : 0;
       draw();
     },
 
@@ -1210,6 +2381,7 @@ function createFigure(
       if (reduced) return;
       rippleAge = 0;
       rippleStrength = strength;
+      surpriseImpulse = 1;
     },
 
     refresh() {
@@ -1279,62 +2451,102 @@ export const PARTICLE_AGENT_STATES: {
   {
     id: "idle",
     label: "Idle",
-    note: "At rest. Follows the cursor; particles part around it.",
+    note: "Stands calmly at rest, breathing subtly and blinking naturally.",
   },
   {
     id: "listening",
     label: "Listening",
-    note: "Head dips forward and the face brightens, as if leaning in.",
+    note: "Leans forward attentively with a subtle head turn and widened gaze.",
   },
   {
     id: "thinking",
     label: "Thinking",
-    note: "Looks up and away. Bands of light circle the head; waves climb the body.",
+    note: "Looks upward and tilts thoughtfully while pondering.",
   },
   {
     id: "voice",
     label: "Voice",
-    note: "Rings spread from both ears, pulsing with simulated voice energy.",
+    note: "Animates the mouth and vocal energy ripples while preparing to speak.",
   },
   {
     id: "research",
     label: "Research",
-    note: "A turning grid of latitude and longitude.",
+    note: "Sweeps focused eyes and head steadily across a scanning coordinate grid.",
   },
   {
     id: "review",
     label: "Review",
-    note: "A beam sweeps down the face, leaving lines of text behind it.",
+    note: "Scans downward line by line and nods attentively.",
   },
   {
     id: "analyse",
     label: "Analyse",
-    note: "Columns rise and fall through the chest.",
+    note: "Examines rising data columns across the torso with focused eyes.",
   },
   {
     id: "reading",
     label: "Reading",
-    note: "Two glowing eyes open, blink, and scan across.",
+    note: "Tilts slightly forward and moves focused eyes cleanly across rows.",
   },
   {
     id: "speaking",
     label: "Speaking",
-    note: "A voice waveform animates across the face.",
+    note: "Stands upright and confident with animated speech movement.",
   },
   {
     id: "streaming",
     label: "Streaming",
-    note: "Particles stream off both sides of the head and fade out.",
+    note: "Lowers posture into an active workstation stance while monitoring streams.",
   },
   {
     id: "error",
     label: "Error",
-    note: "Spider-Verse glitch slices slip sideways and flare crimson & blue.",
+    note: "Pauses abruptly with a confused head tilt and frustrated expression.",
   },
   {
     id: "asleep",
     label: "Asleep",
-    note: "Head dropped, dimmed, breathing slowly.",
+    note: "Lowers the head, closes the eyes, and breathes slowly.",
+  },
+  {
+    id: "greeting",
+    label: "Greeting",
+    note: "Perks upright with a warm head tilt and welcoming expression.",
+  },
+  {
+    id: "excited",
+    label: "Excited",
+    note: "Bounces energetically with a wide, joyful expression.",
+  },
+  {
+    id: "success",
+    label: "Success",
+    note: "Gives a confident approving nod with bright eyes.",
+  },
+  {
+    id: "uploading",
+    label: "Uploading",
+    note: "Lifts gaze and posture upward while tracking outgoing transfer.",
+  },
+  {
+    id: "downloading",
+    label: "Downloading",
+    note: "Tracks incoming transfer downward with focused eyes.",
+  },
+  {
+    id: "executing",
+    label: "Executing",
+    note: "Lowers into a steady, focused posture while executing tasks.",
+  },
+  {
+    id: "connecting",
+    label: "Connecting",
+    note: "Looks smoothly side-to-side while establishing a connection.",
+  },
+  {
+    id: "waking",
+    label: "Waking Up",
+    note: "Slowly raises the head, opens the eyes, and returns upright.",
   },
 ];
 
@@ -1370,7 +2582,7 @@ export function ParticleAgent({
   const reduced = useReducedMotion();
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
-  const resting = followCursor && state === "idle";
+  const resting = followCursor && state !== "asleep";
 
   useEffect(() => {
     const el = canvas.current;
@@ -1412,7 +2624,7 @@ export function ParticleAgent({
     engine.current?.setState(state);
   }, [state, reduced]);
 
-  // Global cursor gaze tracking while idle
+  // Global cursor gaze tracking across awake states
   useEffect(() => {
     if (!resting) {
       pointer.current = { ...pointer.current, on: false, localOn: false };
@@ -1472,7 +2684,7 @@ export function ParticleAgent({
         className={`flex flex-col items-center justify-center bg-[#07090f] text-center p-6 ${className ?? "relative h-[560px] w-full"}`}
       >
         <span className="font-display text-3xl font-extrabold tracking-tight text-[#f5f7ff] spider-title-edge mb-2">
-          AS/
+          AQVERION
         </span>
         <span className="font-mono-tech text-xs text-[#9299aa]">
           Spider-Verse Neural Agent

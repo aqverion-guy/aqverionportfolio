@@ -34,8 +34,8 @@ export function Footer({ onOpenResume }: FooterProps) {
   return (
     <SpiderWebTearFooter
       id="contact"
-      brand="AKASH."
-      name={PROFILE.fullName}
+      brand="AQVERION."
+      name={PROFILE.company}
       logoHref="#top"
       email={PROFILE.email}
       sheet={isDark ? '#11182c' : '#1e6bff'}
@@ -49,7 +49,7 @@ export function Footer({ onOpenResume }: FooterProps) {
         placeholder: 'your@email',
       }}
       status={{ label: 'open for AI & ML roles', href: '#contact' }}
-      mark="AS / 2026"
+      mark="AQ / 2026"
       timeZone="Asia/Kolkata"
       timeLabel="MUM"
       socials={[
@@ -90,7 +90,7 @@ export function Footer({ onOpenResume }: FooterProps) {
         { icon: 'github', label: 'github', href: PROFILE.githubUrl },
       ]}
       chat={{ label: 'say hi', href: `mailto:${PROFILE.email}` }}
-      copyright="© 2026 Akash Singh"
+      copyright="© 2026 Aqverion · Akash Singh"
       credit="designed & engineered in mumbai"
       handle={{ label: `@${PROFILE.githubHandle}`, href: PROFILE.githubUrl }}
     />
