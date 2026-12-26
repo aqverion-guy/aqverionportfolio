@@ -6,6 +6,7 @@ import { ThemeRevealToggle } from '../ui/theme-reveal-toggle';
 
 interface NavbarProps {
   onOpenResume: () => void;
+  activeSectionId?: string;
 }
 
 const NAV_ITEMS = [
@@ -15,9 +16,10 @@ const NAV_ITEMS = [
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 
-export function Navbar({ onOpenResume }: NavbarProps) {
+export function Navbar({ onOpenResume, activeSectionId }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeId, setActiveId] = useState<string>('projects');
+  const currentActiveId = activeSectionId ?? activeId;
 
   useEffect(() => {
     const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
@@ -54,7 +56,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
         {/* Zone 2: 4 concise single-line links with custom SVG web-line underline animation */}
         <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8">
           {NAV_ITEMS.map((item) => {
-            const isActive = activeId === item.id;
+            const isActive = currentActiveId === item.id;
             return (
               <a
                 key={item.id}
@@ -127,7 +129,7 @@ export function Navbar({ onOpenResume }: NavbarProps) {
           className="md:hidden border-t border-black/[0.08] bg-white px-5 py-4 flex flex-col gap-2 dark:border-white/[0.08] dark:bg-[#10131d]"
         >
           {NAV_ITEMS.map((item) => {
-            const isActive = activeId === item.id;
+            const isActive = currentActiveId === item.id;
             return (
               <a
                 key={item.id}

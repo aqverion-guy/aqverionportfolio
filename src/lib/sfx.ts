@@ -438,3 +438,13 @@ function playToggleOn(): void {
   tone(523, 659, 0.08, 0.042, "sine");
   tone(784, 1046, 0.11, 0.035, "sine", 0.055);
 }
+
+/** Mechanical lock unlatch + pressurized airlock vent when spacecraft doors part open. */
+export function playAirlockOpen(): void {
+  // Heavy bolt disengagement clunk
+  tone(150, 74, 0.075, 0.048, "triangle", 0);
+  tone(420, 260, 0.055, 0.025, "square", 0.02);
+  // Hydraulic hiss & seal release as left/right doors part
+  noiseBurst(0.24, 0.032, 1650, 0.1, 1.15);
+  tone(210, 118, 0.22, 0.028, "sine", 0.11);
+}

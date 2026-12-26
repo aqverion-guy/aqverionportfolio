@@ -16,7 +16,9 @@ import { TechStack } from './components/skills/TechStack';
 import type { ProjectItem } from './data/projects';
 
 export default function App() {
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
+    null,
+  );
   const [resumeOpen, setResumeOpen] = useState(false);
 
   return (
